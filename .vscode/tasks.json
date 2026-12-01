@@ -4,11 +4,22 @@
         {
             "label": "Build and run",
             "type": "shell",
-            "command": "g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp -o game.exe; .\\game.exe",
+            "command": "g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp src/GridIO.cpp src/Simulation.cpp src/ConsoleRenderer.cpp src/TerminalRenderer.cpp -o game.exe; .\\game.exe",
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Run tests",
+            "type": "shell",
+            "command": "g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/GridIO.cpp src/Simulation.cpp src/ConsoleRenderer.cpp -o tests.exe; .\\tests.exe",
+            "group": "test",
             "presentation": {
                 "reveal": "always",
                 "panel": "shared"
