@@ -4,12 +4,61 @@ skinparam classAttributeIconSize 0
 skinparam shadowing false
 hide empty members
 
+abstract class CellState {
+  + {abstract} isAlive() : bool {query}
+  + isObstacle() : bool {query}
+  + next(rule : Rule, neighbors : int) : CellState {query}
+  + {static} of(alive : bool, obstacle : bool) : CellState
+}
+
+class AliveState {
+  + isAlive() : bool {query}
+  + {static} instance() : AliveState
+}
+
+class DeadState {
+  + isAlive() : bool {query}
+  + {static} instance() : DeadState
+}
+
+class ObstacleState {
+  - alive_ : bool
+  + isAlive() : bool {query}
+  + isObstacle() : bool {query}
+  + next(rule : Rule, neighbors : int) : CellState {query}
+  + {static} alive() : ObstacleState
+  + {static} dead() : ObstacleState
+}
+
+class Cell {
+  - state_ : const CellState*
+  + isAlive() : bool {query}
+  + isObstacle() : bool {query}
+  + state() : CellState {query}
+  + setState(state : CellState)
+  + operator==(other : Cell) : bool
+}
+
+abstract class Rule {
+  + {abstract} nextAlive(alive : bool, neighbors : int) : bool {query}
+  + {abstract} name() : string {query}
+}
+
+class ConwayRule {
+  + nextAlive(alive : bool, neighbors : int) : bool {query}
+  + name() : string {query}
+}
+
+class HighLifeRule {
+  + nextAlive(alive : bool, neighbors : int) : bool {query}
+  + name() : string {query}
+}
+
 class Grid {
   - rows_ : int
   - cols_ : int
   - toric_ : bool
-  - cells_ : vector<vector<bool>>
-  - obstacles_ : vector<vector<bool>>
+  - cells_ : vector<Cell>
   + Grid(rows : int, cols : int, toric : bool = true)
   + rows() : int {query}
   + cols() : int {query}
@@ -18,6 +67,7 @@ class Grid {
   + isAlive(r : int, c : int) : bool {query}
   + setAlive(r : int, c : int, alive : bool)
   + isObstacle(r : int, c : int) : bool {query}
+  + cell(r : int, c : int) : Cell&
   + setObstacle(r : int, c : int, obstacle : bool)
   + countNeighbors(r : int, c : int) : int {query}
   + aliveCount() : int {query}
@@ -31,16 +81,22 @@ class Grid {
 
 class Game {
   - grid_ : Grid
+  - rule_ : unique_ptr<Rule>
   - generation_ : int
   - stable_ : bool
+  - threadCount_ : unsigned
   + Game(rows : int, cols : int)
   + Game(initial : Grid)
+  + Game(initial : Grid, rule : unique_ptr<Rule>)
   + grid() : Grid&
+  + rule() : Rule {query}
+  + setRule(rule : unique_ptr<Rule>)
+  + setThreadCount(count : unsigned)
   + step()
   + run(iterations : int)
   + generation() : int {query}
   + isStable() : bool {query}
-  + {static} nextState(alive : bool, neighbors : int) : bool
+  - computeRows(current : Grid, next : Grid&, first : int, last : int) {query}
 }
 
 class Pattern {
@@ -123,6 +179,15 @@ class SfmlRenderer {
 }
 
 Game *-- "1" Grid : grid_
+Game *-- "1" Rule : rule_
+Grid *-- "rows x cols" Cell
+Cell --> "1" CellState : state_
+CellState <|-- AliveState
+CellState <|-- DeadState
+CellState <|-- ObstacleState
+CellState ..> Rule : utilise
+Rule <|-- ConwayRule
+Rule <|-- HighLifeRule
 Simulation o-- "1" Game
 Simulation o-- "1" Renderer
 Simulation +-- StopReason

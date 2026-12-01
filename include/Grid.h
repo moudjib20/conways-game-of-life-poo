@@ -1,8 +1,9 @@
 #pragma once
+#include "Cell.h"
 #include <vector>
 
-// Grille du jeu de la vie : stocke l'état (vivante / morte) de chaque cellule,
-// ainsi que les cellules obstacles dont l'état ne change jamais.
+// Grille du jeu de la vie : un tableau de cellules (Cell) stocké ligne par
+// ligne dans un seul std::vector, pour un accès rapide en mémoire.
 class Grid {
 public:
     Grid(int rows, int cols, bool toric = true);
@@ -17,6 +18,8 @@ public:
     void setAlive(int r, int c, bool alive);
 
     bool isObstacle(int r, int c) const;
+    const Cell& cell(int r, int c) const;
+    Cell& cell(int r, int c);
     void setObstacle(int r, int c, bool obstacle);
 
     int countNeighbors(int r, int c) const;
@@ -35,6 +38,5 @@ private:
     int rows_;
     int cols_;
     bool toric_;
-    std::vector<std::vector<bool>> cells_;
-    std::vector<std::vector<bool>> obstacles_;
+    std::vector<Cell> cells_;  // taille rows_ * cols_
 };

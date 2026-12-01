@@ -8,6 +8,8 @@ participant "main" as Main
 participant "GridIO" as IO
 participant "game : Game" as Game
 participant "grid : Grid" as Grid
+participant "état : CellState" as St
+participant "rule : ConwayRule" as Rule
 participant "renderer : ConsoleRenderer" as R
 participant "simulation : Simulation" as S
 
@@ -30,10 +32,21 @@ loop tant que generation < N
   S -> R : processInput(game)
   S -> Game : step()
   activate Game
+  note right of Game : sur une grande grille, les lignes\nsont réparties entre plusieurs threads
   loop pour chaque cellule (r, c)
-    Game -> Grid : isObstacle(r, c)
+    Game -> Grid : cell(r, c).state()
+    Grid --> Game : état
     Game -> Grid : countNeighbors(r, c)
-    Game -> Game : nextState(vivante, voisines)
+    Grid --> Game : n
+    Game -> St : next(rule, n)
+    alt état normal (AliveState / DeadState)
+      St -> Rule : nextAlive(vivante, n)
+      Rule --> St : vrai / faux
+      St --> Game : AliveState ou DeadState
+    else obstacle (ObstacleState)
+      St --> Game : lui-même (inchangé)
+    end
+    Game -> Grid : next.cell(r, c).setState(nouvel état)
   end
   Game -> Game : stable_ = (suivante == courante)
   deactivate Game

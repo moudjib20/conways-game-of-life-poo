@@ -4,11 +4,10 @@
 #include <stdexcept>
 
 Grid::Grid(int rows, int cols, bool toric)
-    : rows_(rows), cols_(cols), toric_(toric),
-      cells_(rows > 0 ? rows : 0, std::vector<bool>(cols > 0 ? cols : 0, false)),
-      obstacles_(rows > 0 ? rows : 0, std::vector<bool>(cols > 0 ? cols : 0, false)) {
+    : rows_(rows), cols_(cols), toric_(toric) {
     if (rows <= 0 || cols <= 0)
         throw std::invalid_argument("La grille doit avoir au moins une ligne et une colonne");
+    cells_.resize(static_cast<size_t>(rows) * cols);
 }
 
 int Grid::rows() const { return rows_; }
@@ -26,24 +25,36 @@ bool Grid::normalize(int& r, int& c) const {
     return r >= 0 && r < rows_ && c >= 0 && c < cols_;
 }
 
+const Cell& Grid::cell(int r, int c) const {
+    if (!normalize(r, c)) throw std::out_of_range("Cellule hors de la grille");
+    return cells_[static_cast<size_t>(r) * cols_ + c];
+}
+
+Cell& Grid::cell(int r, int c) {
+    if (!normalize(r, c)) throw std::out_of_range("Cellule hors de la grille");
+    return cells_[static_cast<size_t>(r) * cols_ + c];
+}
+
 bool Grid::isAlive(int r, int c) const {
     if (!normalize(r, c)) return false;  // hors grille = cellule morte
-    return cells_[r][c];
+    return cells_[static_cast<size_t>(r) * cols_ + c].isAlive();
 }
 
 void Grid::setAlive(int r, int c, bool alive) {
     if (!normalize(r, c)) return;
-    cells_[r][c] = alive;
+    Cell& target = cells_[static_cast<size_t>(r) * cols_ + c];
+    target.setState(CellState::of(alive, target.isObstacle()));
 }
 
 bool Grid::isObstacle(int r, int c) const {
     if (!normalize(r, c)) return false;
-    return obstacles_[r][c];
+    return cells_[static_cast<size_t>(r) * cols_ + c].isObstacle();
 }
 
 void Grid::setObstacle(int r, int c, bool obstacle) {
     if (!normalize(r, c)) return;
-    obstacles_[r][c] = obstacle;
+    Cell& target = cells_[static_cast<size_t>(r) * cols_ + c];
+    target.setState(CellState::of(target.isAlive(), obstacle));
 }
 
 int Grid::countNeighbors(int r, int c) const {
@@ -60,9 +71,10 @@ int Grid::countNeighbors(int r, int c) const {
 void Grid::print() const {
     for (int r = 0; r < rows_; r++) {
         for (int c = 0; c < cols_; c++) {
-            if (obstacles_[r][c])
-                std::cout << (cells_[r][c] ? "\033[94m@\033[0m" : "\033[94mX\033[0m");
-            else if (cells_[r][c])
+            const Cell& cl = cells_[static_cast<size_t>(r) * cols_ + c];
+            if (cl.isObstacle())
+                std::cout << (cl.isAlive() ? "\033[94m@\033[0m" : "\033[94mX\033[0m");
+            else if (cl.isAlive())
                 std::cout << "\033[92m#\033[0m";
             else
                 std::cout << "\033[90m.\033[0m";
@@ -72,30 +84,26 @@ void Grid::print() const {
 }
 
 bool Grid::operator==(const Grid& other) const {
-    return rows_ == other.rows_ && cols_ == other.cols_ &&
-           cells_ == other.cells_ && obstacles_ == other.obstacles_;
+    return rows_ == other.rows_ && cols_ == other.cols_ && cells_ == other.cells_;
 }
 
 bool Grid::operator!=(const Grid& other) const { return !(*this == other); }
 
 int Grid::aliveCount() const {
     int count = 0;
-    for (int r = 0; r < rows_; r++)
-        for (int c = 0; c < cols_; c++)
-            if (cells_[r][c]) count++;
+    for (const Cell& cl : cells_)
+        if (cl.isAlive()) count++;
     return count;
 }
 
 void Grid::randomize(double density) {
     static std::mt19937 rng(std::random_device{}());
     std::uniform_real_distribution<double> dist(0.0, 1.0);
-    for (int r = 0; r < rows_; r++)
-        for (int c = 0; c < cols_; c++)
-            if (!obstacles_[r][c]) cells_[r][c] = dist(rng) < density;
+    for (Cell& cl : cells_)
+        if (!cl.isObstacle()) cl.setState(CellState::of(dist(rng) < density, false));
 }
 
 void Grid::clear() {
-    for (int r = 0; r < rows_; r++)
-        for (int c = 0; c < cols_; c++)
-            cells_[r][c] = false;
+    for (Cell& cl : cells_)
+        if (!cl.isObstacle()) cl.setState(DeadState::instance());
 }

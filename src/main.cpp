@@ -2,12 +2,14 @@
 #include "Game.h"
 #include "GridIO.h"
 #include "Menu.h"
+#include "Rule.h"
 #include "Simulation.h"
 #include "TerminalRenderer.h"
 #ifdef GOL_WITH_SFML
 #include "SfmlRenderer.h"
 #endif
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
@@ -22,7 +24,8 @@ void printUsage(const char* program) {
         << "  --mode console|graphique|terminal   (defaut : console)\n"
         << "  --iterations N    nombre d'iterations en mode console/terminal (defaut : 100)\n"
         << "  --delai MS        duree d'une iteration en ms (defaut : 100)\n"
-        << "  --non-torique     les bords de la grille ne se rejoignent pas\n";
+        << "  --non-torique     les bords de la grille ne se rejoignent pas\n"
+        << "  --regle conway|highlife   regle de calcul (defaut : conway)\n";
 }
 
 const char* reasonText(Simulation::StopReason reason) {
@@ -58,6 +61,7 @@ int main(int argc, char* argv[]) {
     int iterations = 100;
     int delayMs = 100;
     bool toric = true;
+    std::string ruleName = "conway";
 
     try {
         for (int i = 1; i < argc; i++) {
@@ -71,6 +75,7 @@ int main(int argc, char* argv[]) {
             else if (arg == "--iterations") iterations = std::stoi(next());
             else if (arg == "--delai") delayMs = std::stoi(next());
             else if (arg == "--non-torique") toric = false;
+            else if (arg == "--regle") ruleName = next();
             else if (!arg.empty() && arg[0] == '-') throw std::invalid_argument("Option inconnue : " + arg);
             else file = arg;
         }
@@ -78,7 +83,11 @@ int main(int argc, char* argv[]) {
 
         Grid initial = GridIO::load(file);
         initial.setToric(toric);
-        Game game(initial);
+        std::unique_ptr<Rule> rule;
+        if (ruleName == "conway") rule = std::make_unique<ConwayRule>();
+        else if (ruleName == "highlife") rule = std::make_unique<HighLifeRule>();
+        else throw std::invalid_argument("Regle inconnue : " + ruleName);
+        Game game(initial, std::move(rule));
 
         if (mode == "console") {
             ConsoleRenderer renderer(GridIO::outputDirectoryFor(file));

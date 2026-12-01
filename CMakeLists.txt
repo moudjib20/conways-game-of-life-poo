@@ -12,6 +12,8 @@ endif()
 
 # Coeur du jeu, sans dépendance graphique : utilisé par le programme et les tests.
 add_library(gol_core
+    src/CellState.cpp
+    src/Rule.cpp
     src/Grid.cpp
     src/Game.cpp
     src/Pattern.cpp
@@ -22,6 +24,10 @@ add_library(gol_core
     src/TerminalRenderer.cpp
 )
 target_include_directories(gol_core PUBLIC include)
+
+# Threads pour le calcul parallèle des générations.
+find_package(Threads REQUIRED)
+target_link_libraries(gol_core PUBLIC Threads::Threads)
 
 add_executable(game src/main.cpp)
 target_link_libraries(game PRIVATE gol_core)

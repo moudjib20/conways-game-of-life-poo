@@ -1,8 +1,10 @@
+#include "CellState.h"
 #include "ConsoleRenderer.h"
 #include "Game.h"
 #include "Grid.h"
 #include "GridIO.h"
 #include "Pattern.h"
+#include "Rule.h"
 #include "Simulation.h"
 #include <filesystem>
 #include <iostream>
@@ -108,12 +110,61 @@ void testLonelyCellDies() {
 // ---- Tests ajoutés : règles, fichiers, obstacles, bords, itération t ----
 
 void testRuleTable() {
+    ConwayRule rule;
     // Cellule vivante : survit avec 2 ou 3 voisines seulement.
     for (int n = 0; n <= 8; n++)
-        CHECK(Game::nextState(true, n) == (n == 2 || n == 3));
+        CHECK(rule.nextAlive(true, n) == (n == 2 || n == 3));
     // Cellule morte : naît avec exactement 3 voisines.
     for (int n = 0; n <= 8; n++)
-        CHECK(Game::nextState(false, n) == (n == 3));
+        CHECK(rule.nextAlive(false, n) == (n == 3));
+
+    HighLifeRule highLife;
+    CHECK(highLife.nextAlive(false, 6));
+    CHECK(!rule.nextAlive(false, 6));
+}
+
+void testCellStatesPolymorphism() {
+    ConwayRule rule;
+    const CellState& alive = AliveState::instance();
+    const CellState& dead = DeadState::instance();
+    CHECK(&alive.next(rule, 3) == &AliveState::instance());
+    CHECK(&alive.next(rule, 1) == &DeadState::instance());
+    CHECK(&dead.next(rule, 3) == &AliveState::instance());
+    // Les obstacles redéfinissent next() : ils ne changent jamais.
+    CHECK(&ObstacleState::dead().next(rule, 3) == &ObstacleState::dead());
+    CHECK(&ObstacleState::alive().next(rule, 0) == &ObstacleState::alive());
+    CHECK(ObstacleState::alive().isAlive() && ObstacleState::alive().isObstacle());
+    CHECK(&CellState::of(true, false) == &AliveState::instance());
+    CHECK(&CellState::of(false, true) == &ObstacleState::dead());
+}
+
+void testHighLifeRuleInGame() {
+    // Avec HighLife, une cellule morte entourée de 6 vivantes naît.
+    Grid g(7, 7);
+    g.setAlive(2, 2, true); g.setAlive(2, 3, true); g.setAlive(2, 4, true);
+    g.setAlive(4, 2, true); g.setAlive(4, 3, true); g.setAlive(4, 4, true);
+    Game conway(g);
+    Game highLife(g, std::make_unique<HighLifeRule>());
+    conway.step();
+    highLife.step();
+    CHECK(!conway.grid().isAlive(3, 3));
+    CHECK(highLife.grid().isAlive(3, 3));
+}
+
+void testParallelMatchesSequential() {
+    // Le calcul en parallèle doit donner exactement le même résultat.
+    Grid start(120, 90);
+    start.randomize(0.35);
+    start.setObstacle(10, 10, true);
+    Game sequential(start);
+    Game parallel(start);
+    sequential.setThreadCount(1);
+    parallel.setThreadCount(4);
+    for (int i = 0; i < 30; i++) {
+        sequential.step();
+        parallel.step();
+    }
+    CHECK(sequential.grid() == parallel.grid());
 }
 
 void testParseAndToString() {
@@ -250,6 +301,9 @@ int main() {
     testGliderMoves();
     testLonelyCellDies();
     testRuleTable();
+    testCellStatesPolymorphism();
+    testHighLifeRuleInGame();
+    testParallelMatchesSequential();
     testParseAndToString();
     testInvalidFiles();
     testOutputDirectoryName();
