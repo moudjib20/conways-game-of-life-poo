@@ -4,6 +4,8 @@ Implémentation orientée objet en C++17 du jeu de la vie de John Conway, avec
 trois modes d'affichage : **console** (écriture des itérations dans des fichiers),
 **graphique** (SFML) et **terminal** (animation en couleurs).
 
+**Groupe : à compléter** · Binôme : Mustapha et Amine · Enseignante : maryam-cesi
+
 ![Mode graphique](docs/images/mode_graphique.png)
 
 ## Règles
