@@ -1,0 +1,138 @@
+@startuml diagramme_classes
+title Jeu de la vie - Diagramme de classes
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+class Grid {
+  - rows_ : int
+  - cols_ : int
+  - toric_ : bool
+  - cells_ : vector<vector<bool>>
+  - obstacles_ : vector<vector<bool>>
+  + Grid(rows : int, cols : int, toric : bool = true)
+  + rows() : int {query}
+  + cols() : int {query}
+  + isToric() : bool {query}
+  + setToric(toric : bool)
+  + isAlive(r : int, c : int) : bool {query}
+  + setAlive(r : int, c : int, alive : bool)
+  + isObstacle(r : int, c : int) : bool {query}
+  + setObstacle(r : int, c : int, obstacle : bool)
+  + countNeighbors(r : int, c : int) : int {query}
+  + aliveCount() : int {query}
+  + randomize(density : double)
+  + clear()
+  + print() {query}
+  + operator==(other : Grid) : bool
+  + operator!=(other : Grid) : bool
+  - normalize(r : int&, c : int&) : bool {query}
+}
+
+class Game {
+  - grid_ : Grid
+  - generation_ : int
+  - stable_ : bool
+  + Game(rows : int, cols : int)
+  + Game(initial : Grid)
+  + grid() : Grid&
+  + step()
+  + run(iterations : int)
+  + generation() : int {query}
+  + isStable() : bool {query}
+  + {static} nextState(alive : bool, neighbors : int) : bool
+}
+
+class Pattern {
+  - rows_ : vector<string>
+  + Pattern(rows : vector<string>)
+  + placeOn(grid : Grid&, top : int, left : int) {query}
+  + {static} glider() : Pattern
+  + {static} blinker() : Pattern
+  + {static} lwss() : Pattern
+  + {static} block() : Pattern
+}
+
+class GridIO <<utilitaire>> {
+  + {static} load(path : string) : Grid
+  + {static} parse(content : string) : Grid
+  + {static} save(grid : Grid, path : string)
+  + {static} toString(grid : Grid) : string
+  + {static} outputDirectoryFor(inputPath : string) : string
+}
+
+class Menu <<utilitaire>> {
+  + {static} chooseMode() : int
+  + {static} setup(game : Game&, mode : int)
+}
+
+class Simulation {
+  - game_ : Game&
+  - renderer_ : Renderer&
+  - maxIterations_ : int
+  - stopWhenStable_ : bool
+  + Simulation(game : Game&, renderer : Renderer&)
+  + setMaxIterations(n : int)
+  + setStopWhenStable(stop : bool)
+  + run() : StopReason
+  + {static} checkIteration(initial : Grid, t : int, expected : Grid) : bool
+}
+
+enum StopReason {
+  MaxIterations
+  Extinct
+  Stable
+  Closed
+}
+
+abstract class Renderer {
+  + {abstract} render(game : Game)
+  + isOpen() : bool
+  + processInput(game : Game&)
+  + isPaused() : bool
+  + wait()
+}
+
+class ConsoleRenderer {
+  - outputDirectory_ : string
+  - filesWritten_ : int
+  + ConsoleRenderer(outputDirectory : string)
+  + render(game : Game)
+  + filesWritten() : int {query}
+}
+
+class TerminalRenderer {
+  - delayMs_ : int
+  + TerminalRenderer(delayMs : int)
+  + render(game : Game)
+  + wait()
+}
+
+class SfmlRenderer {
+  - window_ : sf::RenderWindow
+  - cellSize_ : float
+  - delayMs_ : int
+  - paused_ : bool
+  + SfmlRenderer(rows : int, cols : int, delayMs : int)
+  + render(game : Game)
+  + isOpen() : bool
+  + processInput(game : Game&)
+  + isPaused() : bool
+  + wait()
+  - mouseCell(r : int&, c : int&) : bool
+}
+
+Game *-- "1" Grid : grid_
+Simulation o-- "1" Game
+Simulation o-- "1" Renderer
+Simulation +-- StopReason
+Renderer <|-- ConsoleRenderer
+Renderer <|-- TerminalRenderer
+Renderer <|-- SfmlRenderer
+Pattern ..> Grid : place des cellules
+GridIO ..> Grid : lit / écrit
+ConsoleRenderer ..> GridIO : utilise
+SfmlRenderer ..> Pattern : utilise
+Menu ..> Game : configure
+Menu ..> Pattern : utilise
+@enduml

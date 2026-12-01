@@ -1,55 +1,159 @@
-# Conway's Game of Life (POO)
+# Jeu de la vie de Conway (POO, C++)
 
-An object-oriented C++ implementation of Conway's Game of Life, played in the terminal.
+Implémentation orientée objet en C++17 du jeu de la vie de John Conway, avec
+trois modes d'affichage : **console** (écriture des itérations dans des fichiers),
+**graphique** (SFML) et **terminal** (animation en couleurs).
 
-## Rules
+![Mode graphique](docs/images/mode_graphique.png)
 
-- A living cell with 2 or 3 living neighbours stays alive, otherwise it dies.
-- A dead cell with exactly 3 living neighbours becomes alive.
-- The board wraps around: the left edge touches the right edge, and the top touches the bottom.
+## Règles
 
-## Classes
+- Une cellule vivante avec 2 ou 3 voisines vivantes reste vivante, sinon elle meurt.
+- Une cellule morte avec exactement 3 voisines vivantes devient vivante.
+- Grille torique par défaut : le bord gauche touche le bord droit, le haut touche le bas
+  (option `--non-torique` pour des bords « morts »).
+- Extension : les cellules **obstacles** gardent leur état (vivant ou mort) pour toujours.
 
-| Class | Role |
-|-------|------|
-| `Grid` | Stores the board, counts neighbours, handles wrap-around, compares two boards, prints in color, fills randomly |
-| `Game` | Owns a `Grid`, applies the rules, counts generations |
-| `Pattern` | Reusable shapes (glider, blinker, lwss, block) placed on a `Grid` |
-| `Menu` | Asks the player to choose random mode or patterns, then sets up the `Game` |
+## Fichier d'entrée
 
-## OOP concepts used
+Première ligne : nombre de lignes puis nombre de colonnes. Ensuite une valeur par cellule :
 
-- **Encapsulation**: cell data is private and only changed through `setAlive`.
-- **Separation of header and source**: `include/` has declarations, `src/` has definitions.
-- **const correctness**: read-only methods are marked `const`.
-- **Operator overloading**: `Grid::operator==` compares two boards.
-- **Static factory methods**: `Pattern::glider()` and similar create ready-made shapes.
-
-## Project structure
+| Valeur | Cellule |
+|--------|---------|
+| `0` | morte |
+| `1` | vivante |
+| `2` | obstacle mort |
+| `3` | obstacle vivant |
 
 ```
-include/   Grid.h, Game.h, Pattern.h, Menu.h
-src/       Grid.cpp, Game.cpp, Pattern.cpp, Menu.cpp, main.cpp
-docs/
-.vscode/   tasks.json (Ctrl+Shift+B builds and runs)
+5 5
+0 0 0 0 0
+0 0 1 0 0
+0 0 1 0 0
+0 0 1 0 0
+0 0 0 0 0
 ```
 
-## Build and run
+Des exemples sont dans `exemples/`.
 
-Needs g++ with C++17.
+## Compilation
 
-```
-g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp -o game.exe
-.\game.exe
-```
-
-Choose 1 for a random board or 2 for the patterns. The program stops when the board is empty, stops changing, or reaches 500 generations.
-## Tests
+### Avec CMake (recommandé)
 
 ```
-g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp -o tests.exe
-.\tests.exe
+cmake -S . -B build
+cmake --build build
 ```
-## Status
 
-Working: grid, rules, patterns, random board, menu, colors, animation, stop conditions.
+Le mode graphique est compilé automatiquement si **SFML 2.5 ou 2.6** est trouvé
+(`sudo apt install libsfml-dev` sous Linux, ou SFML 2.6 MinGW sous Windows avec
+`-DSFML_DIR=<chemin>/lib/cmake/SFML`). Sans SFML, le programme se compile quand même
+avec les modes console et terminal.
+
+### Avec g++ directement
+
+Sans SFML :
+
+```
+g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp src/GridIO.cpp src/Simulation.cpp src/ConsoleRenderer.cpp src/TerminalRenderer.cpp -o game.exe
+```
+
+Avec SFML (mode graphique) :
+
+```
+g++ -std=c++17 -DGOL_WITH_SFML -Iinclude src/*.cpp -o game.exe -lsfml-graphics -lsfml-window -lsfml-system
+```
+
+## Utilisation
+
+```
+game                                   menu interactif (grille aléatoire ou motifs) dans le terminal
+game exemples/glider.txt               mode console : 100 itérations écrites dans exemples/glider_out/
+game exemples/glider.txt --iterations 20
+game exemples/obstacles.txt --mode graphique --delai 80
+game exemples/blinker.txt --mode terminal
+```
+
+| Option | Effet |
+|--------|-------|
+| `--mode console\|graphique\|terminal` | mode d'affichage (défaut : console) |
+| `--iterations N` | nombre maximal d'itérations (console et terminal, défaut 100) |
+| `--delai MS` | durée d'une itération en millisecondes (défaut 100) |
+| `--non-torique` | les bords ne se rejoignent pas |
+
+En mode console, chaque génération `k` est écrite dans `<fichier>_out/iteration_<k>.txt`
+au même format que l'entrée. La simulation s'arrête plus tôt si toutes les cellules
+meurent ou si la grille ne change plus.
+
+### Commandes du mode graphique
+
+| Touche / souris | Action |
+|-----------------|--------|
+| Espace | pause / reprise |
+| Flèche droite | une génération (en pause) |
+| Flèches haut / bas | accélérer / ralentir |
+| Clic gauche | ajouter / retirer une cellule vivante |
+| Clic droit | ajouter / retirer un obstacle |
+| G, B, L, K | placer un glider, un blinker, un vaisseau LWSS, un bloc sous la souris |
+| R / C | grille aléatoire / grille vide |
+| T | activer / désactiver la grille torique |
+| Échap | quitter |
+
+## Conception
+
+| Classe | Rôle |
+|--------|------|
+| `Grid` | Stocke les cellules et les obstacles, compte les voisines, gère le tore, compare deux grilles |
+| `Game` | Possède une `Grid`, applique les règles (`nextState`), compte les générations, détecte la stabilité |
+| `Pattern` | Motifs réutilisables (glider, blinker, lwss, block) posés sur une `Grid` |
+| `GridIO` | Lecture / écriture des grilles dans des fichiers texte |
+| `Renderer` | Classe abstraite commune à tous les affichages |
+| `ConsoleRenderer` | Écrit chaque génération dans le dossier `<fichier>_out` |
+| `TerminalRenderer` | Animation colorée dans le terminal |
+| `SfmlRenderer` | Fenêtre graphique SFML interactive |
+| `Simulation` | Boucle principale, conditions d'arrêt, fonction de vérification `checkIteration` |
+| `Menu` | Menu interactif quand aucun fichier n'est donné |
+
+Diagrammes UML (sources PlantUML + images) dans `docs/uml/` :
+[classes](docs/uml/diagramme_classes.png),
+[séquence](docs/uml/diagramme_sequence.png),
+[activité](docs/uml/diagramme_activite.png).
+
+### Notions de POO utilisées
+
+- **Encapsulation** : les cellules sont privées et ne changent que via `setAlive` / `setObstacle`.
+- **Composition** : `Game` possède sa `Grid`.
+- **Héritage et polymorphisme** : `ConsoleRenderer`, `TerminalRenderer` et `SfmlRenderer`
+  redéfinissent les méthodes virtuelles de `Renderer` ; `Simulation` ne connaît que `Renderer`.
+- **Principe ouvert/fermé** : ajouter un mode d'affichage ne demande pas de modifier `Simulation`.
+- **Méthodes statiques / fabriques** : `Pattern::glider()`, `GridIO::load()`.
+- **Surcharge d'opérateurs** : `Grid::operator==` et `operator!=`.
+- **const-correctness** et séparation `include/` (déclarations) / `src/` (définitions).
+
+## Tests unitaires
+
+```
+cmake --build build && ./build/tests
+```
+
+ou sans CMake :
+
+```
+g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/GridIO.cpp src/Simulation.cpp src/ConsoleRenderer.cpp -o tests.exe
+./tests.exe
+```
+
+19 fonctions de test : règles de Conway, voisinage, tore et bords non toriques, obstacles,
+lecture / écriture de fichiers, détection de stabilité, mode console, et
+**`Simulation::checkIteration(initiale, t, attendue)`** qui vérifie la grille obtenue à
+l'itération `t` à partir de fichiers (`tests/data/`).
+
+## Structure
+
+```
+include/   en-têtes (.h)
+src/       implémentations (.cpp) et main.cpp
+tests/     tests unitaires et grilles de référence (tests/data)
+exemples/  fichiers d'entrée d'exemple
+docs/      diagrammes UML et captures
+```

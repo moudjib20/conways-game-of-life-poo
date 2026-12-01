@@ -1,0 +1,43 @@
+@startuml diagramme_activite
+title Jeu de la vie - Diagramme d'activité
+skinparam shadowing false
+
+start
+if (Un fichier est passé en argument ?) then (non)
+  :Afficher le menu;
+  :Choisir grille aléatoire ou motifs;
+  :Mode terminal (500 générations max);
+else (oui)
+  :Lire les options (mode, iterations,\ndélai, torique ou non);
+  :Charger la grille avec GridIO::load;
+  if (Fichier valide ?) then (non)
+    :Afficher l'erreur et l'aide;
+    stop
+  endif
+  switch (Mode ?)
+  case (console)
+    :Créer le dossier <fichier>_out;
+  case (terminal)
+    :Animation dans le terminal;
+  case (graphique)
+    :Ouvrir la fenêtre SFML;
+  endswitch
+endif
+
+:Afficher / écrire la génération 0;
+while (Affichage ouvert\net limite non atteinte ?) is (oui)
+  :Traiter clavier et souris\n(mode graphique uniquement);
+  if (En pause ?) then (non)
+    :Calculer la génération suivante\n(règles de Conway, obstacles figés);
+    :Afficher / écrire la nouvelle génération;
+    if (Arrêt si stable activé\net grille vide ou stable ?) then (oui)
+      break
+    endif
+  else (oui)
+    :Redessiner sans calculer;
+  endif
+  :Attendre le délai;
+endwhile (non)
+:Afficher la raison de l'arrêt;
+stop
+@enduml

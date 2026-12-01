@@ -1,0 +1,48 @@
+@startuml diagramme_sequence
+title Jeu de la vie - Diagramme de séquence (mode console)
+skinparam shadowing false
+autonumber
+
+actor Utilisateur
+participant "main" as Main
+participant "GridIO" as IO
+participant "game : Game" as Game
+participant "grid : Grid" as Grid
+participant "renderer : ConsoleRenderer" as R
+participant "simulation : Simulation" as S
+
+Utilisateur -> Main : game glider.txt (option iterations = N)
+Main -> IO : load("glider.txt")
+IO -> IO : parse(contenu)
+IO --> Main : grille initiale
+Main -> Game ** : Game(grille initiale)
+Main -> IO : outputDirectoryFor("glider.txt")
+IO --> Main : "glider_out"
+Main -> R ** : ConsoleRenderer("glider_out")
+R -> R : create_directories()
+Main -> S ** : Simulation(game, renderer)
+Main -> S : setMaxIterations(N)
+Main -> S : run()
+S -> R : render(game)
+R -> IO : save(grid, "iteration_0.txt")
+
+loop tant que generation < N
+  S -> R : processInput(game)
+  S -> Game : step()
+  activate Game
+  loop pour chaque cellule (r, c)
+    Game -> Grid : isObstacle(r, c)
+    Game -> Grid : countNeighbors(r, c)
+    Game -> Game : nextState(vivante, voisines)
+  end
+  Game -> Game : stable_ = (suivante == courante)
+  deactivate Game
+  S -> R : render(game)
+  R -> IO : save(grid, "iteration_k.txt")
+  opt aucune cellule vivante ou grille stable
+    S --> Main : Extinct / Stable
+  end
+end
+S --> Main : MaxIterations
+Main --> Utilisateur : "N+1 fichier(s) écrit(s) dans glider_out"
+@enduml
