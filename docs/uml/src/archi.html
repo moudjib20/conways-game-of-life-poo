@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><div id="canvas"></div><script src="engine.js"></script><script>
+const L=(id,y,h,name,sub,color)=>{const d=pkg({id:id,x:40,y:y,w:1500,h:h,name:name,color:color}); d.appendChild(el('div','pkgnote',sub));};
+const K=(id,x,y,name,file,w)=>box({id:id,x:x,y:y,w:w||220,cls:'action',html:`<b>${name}</b><br><span style="font-family:DejaVu Sans Mono;font-size:11.5px">${file}</span>`});
+text({x:560,y:0,w:500,html:'<div style="text-align:center;font-weight:bold;font-size:15px">Joueur (clavier, souris, terminal, fenêtre)</div>'});
+box({id:'J',x:790,y:24,w:2,h:2,cls:'free'});
+L('P',90,170,'presentation  (include/presentation, src/presentation)','dialogue avec le joueur : questions console, écran de réglages et fenêtre SFML','#eaf2fb');
+K('cl',70,140,'CommandLine','CommandLine.h / .cpp');
+K('mn',320,140,'Menu','Menu.h / .cpp');
+K('cv',570,140,'ConsoleView','ConsoleView.h / .cpp');
+K('rd',820,140,'SettingsScreen, Renderer','fenêtres SFML',230);
+K('mains',1080,140,'main() console et fenêtre','main.cpp / main_gui.cpp',420);
+L('M',330,250,'metier  (include/metier, src/metier)','règles du jeu de la vie : ne connaît ni la console, ni SFML, ni les fichiers texte','#fcf6e6');
+K('sim',70,380,'Simulation','arrêt : vide, stable, limite',250);
+K('fac',350,380,'GameFactory + GameSettings','construit la partie',260);
+K('game',640,380,'Game','une génération : step()',220);
+K('conv',890,380,'BoardConverter','Grid ↔ BoardData',220);
+K('pat',1140,380,'Pattern','motifs connus',200);
+K('grid',200,480,'Grid','voisines, bords reliés',220);
+K('cell',450,480,'Cell + CellState','Alive / Dead / Obstacle (State)',300);
+K('rule',780,480,'Rule','ClassicRule (Strategy)',330);
+L('D',640,170,'donnees  (include/donnees, src/donnees)','lecture / écriture des fichiers texte','#eef6ec');
+K('bf',200,690,'BoardFile + BoardData','read() / write()',260);
+K('it',520,690,'IterationFiles','&lt;dossier&gt;/iteration_N.txt',260);
+box({id:'f1',x:900,y:680,w:250,cls:'note',html:'<b>Fichier d\'entrée</b><br>boards/glider.txt'});
+box({id:'f2',x:1200,y:680,w:290,cls:'note',html:'<b>Fichiers de sortie</b><br>glider_out/, random_out/, patterns_out/'});
+link({p1:[791,26],to:'P',ts:'top',end:'open'});
+link({from:'P',fs:'bottom',ff:0.5,to:'M',ts:'top',tf:0.5,dash:true,end:'open',label:'«use» : appelle GameFactory, Simulation, lit Game / Grid',lpos:[230,4],lcls:'lbl',p2:null});
+link({from:'M',fs:'bottom',ff:0.5,to:'D',ts:'top',tf:0.5,dash:true,end:'open',label:'«use» : lit le fichier, écrit les itérations',lpos:[180,4]});
+(function(){const a=anchor('bf','top',0.8),b=anchor('f1','left',0.5); link({p1:a,p2:b,pts:[[a[0],672],[875,672],[875,b[1]]],end:'open',label:'lit',seg:1,lpos:[0,-6]});})();
+link({from:'it',fs:'bottom',to:'f2',ts:'bottom',route:'vhv',mid:800,end:'open',label:'écrit',seg:1,lpos:[0,-6]});
+text({x:40,y:830,w:1500,html:'<i>Règle : une couche n\'utilise que la couche juste en dessous. La couche métier n\'inclut aucun fichier de presentation/ ; la couche données n\'inclut aucun fichier de metier/.</i>'});
+fit();
+</script></body></html>

@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><div id="canvas"></div><script src="engine.js"></script><script>
+pkg({id:'P', x:20, y:47, w:2010, h:1430, name:'metier (couche métier)'});
+pkg({id:'PD', x:2080, y:47, w:330, h:520, name:'donnees', color:'#f3f8f1'});
+
+cls({id:'Settings', x:50, y:80, stereo:'struct', name:'GameSettings', attrs:['+ mode : StartMode = Random','+ rows : int = 20','+ cols : int = 40','+ wrap : bool = false','+ filePath : string'], ops:[]});
+cls({id:'StartMode', x:50, y:330, stereo:'enumeration', name:'StartMode', attrs:['Random','Patterns','File'], ops:null});
+
+cls({id:'Factory', x:420, y:80, stereo:'utility', name:'GameFactory', attrs:[], ops:['$+ create(settings : const GameSettings&) : Game','$+ outputFolder(settings : const GameSettings&) : string','$+ placePatterns(grid : Grid&)']});
+
+cls({id:'Sim', x:1010, y:80, name:'Simulation', attrs:['- maxGenerations_ : int','- state_ : SimulationState'], ops:['+ Simulation(game : Game, maxGenerations : int,','      outputFolder : const string& = "")','+ game() : Game&','+ step() : bool','+ gridChanged()','+ state() : SimulationState','+ isRunning() : bool','+ maxGenerations() : int','+ savesIterations() : bool','+ outputFolder() : string','- updateState(before : const Grid&)']});
+cls({id:'SimState', x:1560, y:80, stereo:'enumeration', name:'SimulationState', attrs:['Running','Extinct','Stable','LimitReached'], ops:null});
+
+cls({id:'Game', x:1010, y:465, name:'Game', attrs:['- generation_ : int','- maxAlive_ : int'], ops:['+ Game(rows : int, cols : int,','      rule : unique_ptr<Rule> = ClassicRule)','+ Game(grid : const Grid&, rule : unique_ptr<Rule>)','+ grid() : Grid&','+ rule() : const Rule&','+ step()','+ generation() : int','+ maxAlive() : int','- updateMaxAlive()','- computeRows(next : Grid&, firstRow : int, endRow : int)','$- threadCount(rows : int, cols : int) : int']});
+
+cls({id:'Rule', x:1600, y:500, abstract:true, stereo:'abstract', name:'Rule', attrs:[], ops:['*+ nextState(alive : bool, neighbors : int) : bool','*+ name() : string','*+ clone() : unique_ptr<Rule>']});
+cls({id:'Classic', x:1600, y:830, name:'ClassicRule', attrs:null, ops:['+ nextState(alive : bool, neighbors : int) : bool','+ name() : string','+ clone() : unique_ptr<Rule>']});
+
+cls({id:'Pattern', x:420, y:330, name:'Pattern', attrs:['- rows_ : vector<string>'], ops:['+ Pattern(rows : const vector<string>&)','+ placeOn(grid : Grid&, top : int, left : int)','$+ glider() : Pattern','$+ blinker() : Pattern','$+ lwss() : Pattern','$+ block() : Pattern','$+ toad() : Pattern','$+ beacon() : Pattern','$+ pulsar() : Pattern']});
+
+cls({id:'Conv', x:50, y:760, stereo:'utility', name:'BoardConverter', attrs:[], ops:['$+ toGrid(data : const BoardData&, wrap : bool) : Grid','$+ toData(grid : const Grid&) : BoardData']});
+
+cls({id:'Grid', x:560, y:760, name:'Grid', attrs:['- rows_ : int','- cols_ : int','- wrap_ : bool'], ops:['+ Grid(rows : int, cols : int, wrap : bool = false)','+ rows() : int','+ cols() : int','+ wraps() : bool','+ setWrap(wrap : bool)','+ isAlive(r : int, c : int) : bool','+ setAlive(r : int, c : int, alive : bool)','+ countNeighbors(r : int, c : int) : int','+ isObstacle(r : int, c : int) : bool','+ setObstacle(r : int, c : int, alive : bool)','+ removeObstacle(r : int, c : int)','+ cell(r : int, c : int) : const Cell&','+ operator==(other : const Grid&) : bool','+ aliveCount() : int','+ randomize(density : double)','+ clear()','- toInside(r : int&, c : int&) : bool']});
+
+cls({id:'Cell', x:120, y:1100, name:'Cell', attrs:[], ops:['+ Cell()','+ isAlive() : bool','+ setAlive(alive : bool)','+ symbol() : char','+ isObstacle() : bool','+ setObstacle(alive : bool)','+ removeObstacle()','+ state() : const CellState&','+ operator==(other : const Cell&) : bool']});
+
+cls({id:'CellState', x:1000, y:1100, abstract:true, stereo:'abstract', name:'CellState', attrs:[], ops:['*+ isAlive() : bool','*+ symbol() : char','+ isObstacle() : bool']});
+cls({id:'Alive', x:700, y:1320, name:'AliveState', attrs:null, ops:['+ isAlive() : bool','+ symbol() : char','$+ instance() : const AliveState&']});
+cls({id:'Dead', x:1010, y:1320, name:'DeadState', attrs:null, ops:['+ isAlive() : bool','+ symbol() : char','$+ instance() : const DeadState&']});
+cls({id:'Obst', x:1320, y:1280, name:'ObstacleState', attrs:['- alive_ : bool'], ops:['- ObstacleState(alive : bool)','+ isAlive() : bool','+ symbol() : char','+ isObstacle() : bool','$+ alive() : const ObstacleState&','$+ dead() : const ObstacleState&']});
+
+cls({id:'BoardData', x:2110, y:90, stereo:'struct', name:'BoardData', attrs:null, ops:null, w:180});
+cls({id:'BoardFile', x:2110, y:250, stereo:'utility', name:'BoardFile', attrs:null, ops:null, w:180});
+cls({id:'IterFiles', x:2110, y:420, name:'IterationFiles', attrs:null, ops:null, w:180});
+
+// relations
+// generalisations
+link({from:'Classic', fs:'top', to:'Rule', ts:'bottom', route:'vhv', mid:775, end:'tri'});
+link({from:'Alive', fs:'top', to:'CellState', ts:'bottom', tf:0.5, route:'vhv', mid:1240, end:'tri'});
+link({from:'Dead', fs:'top', to:'CellState', ts:'bottom', tf:0.5, route:'vhv', mid:1240, end:'tri'});
+link({from:'Obst', fs:'top', to:'CellState', ts:'bottom', tf:0.5, route:'vhv', mid:1240, end:'tri'});
+// compositions (diamond on the whole side)
+link({from:'Sim', fs:'bottom', to:'Game', ts:'top', start:'diamondF', end:'open', label:'-game_', lpos:[30,4], el:'1', elp:[10,-8], sl:'1', slp:[10,22]});
+link({from:'Game', fs:'right', ff:0.25, to:'Rule', ts:'left', tf:0.5, route:'hvh', start:'diamondF', end:'open', label:'-rule_', lpos:[0,-8], seg:1, el:'1', elp:[-10,-8]});
+link({from:'Game', fs:'bottom', ff:0.3, to:'Grid', ts:'top', tf:0.75, route:'vhv', start:'diamondF', end:'open', label:'-grid_', lpos:[0,-7], el:'1', elp:[10,-8]});
+link({from:'Grid', fs:'bottom', ff:0.2, to:'Cell', ts:'right', tf:0.25, route:'vh', start:'diamondF', end:'open', label:'-cells_  {rows × cols}', lpos:[0,22], seg:1, el:'1..*', elp:[22,-8]});
+link({from:'Cell', fs:'right', ff:0.75, to:'CellState', ts:'left', tf:0.5, route:'hvh', end:'open', label:'-state_  (état partagé)', seg:2, lpos:[0,-8], el:'1', elp:[-10,-8], sl:'*', slp:[10,-8]});
+link({from:'Sim', fs:'right', ff:0.85, to:'IterFiles', ts:'left', tf:0.85, route:'hvh', mid:2040, start:'diamondF', end:'open', label:'-files_', seg:1, lpos:[-30,0], el:'0..1', elp:[-22,14]});
+// dependencies
+link({from:'Factory', fs:'right', ff:0.5, to:'Game', ts:'left', tf:0.15, route:'hvh', mid:960, dash:true, end:'open', label:'«create»', seg:1, lpos:[40,60]});
+link({from:'Factory', fs:'left', to:'Settings', ts:'right', tf:0.3, route:'straight', dash:true, end:'open', label:'«use»', lpos:[0,-6]});
+link({from:'Factory', fs:'bottom', ff:0.3, to:'Pattern', ts:'top', tf:0.4, route:'straight', dash:true, end:'open', label:'«use»', lpos:[25,0]});
+(function(){const a=anchor('Factory','top',0.85), b=anchor('BoardFile','left',0.3); link({p1:a,p2:b,pts:[[a[0],62],[2060,62],[2060,b[1]]],dash:true,end:'open',label:'«use»',seg:1,lpos:[0,-6]});})();
+link({from:'Factory', fs:'bottom', ff:0.08, to:'Conv', ts:'top', tf:0.85, route:'vhv', mid:300, dash:true, end:'open', label:'«use»', seg:2, lpos:[25,0]});
+link({from:'Pattern', fs:'bottom', ff:0.6, to:'Grid', ts:'top', tf:0.2, route:'vhv', dash:true, end:'open', label:'«use»', seg:2, lpos:[25,0]});
+link({from:'Conv', fs:'right', ff:0.5, to:'Grid', ts:'left', tf:0.1, route:'hvh', dash:true, end:'open', label:'«create»', seg:1, lpos:[0,-6]});
+link({from:'Settings', fs:'bottom', ff:0.3, to:'StartMode', ts:'top', dash:true, route:'straight', end:'open'});
+link({from:'Sim', fs:'right', ff:0.15, to:'SimState', ts:'left', tf:0.15, route:'straight', dash:true, end:'open', label:'«use»', lpos:[0,-6]});
+link({from:'BoardFile', fs:'top', to:'BoardData', ts:'bottom', dash:true, end:'open', label:'«create»', lpos:[35,4]});
+link({from:'IterFiles', fs:'top', to:'BoardFile', ts:'bottom', dash:true, end:'open', label:'«use»', lpos:[25,4]});
+// v8: dependencies found in the code
+(function(){const a=anchor('Sim','left',0.92), b=anchor('Conv','top',0.35); link({p1:a,p2:b,pts:[[b[0],a[1]]],dash:true,end:'open',label:'«use» toData()',seg:0,lpos:[150,-6]});})();
+(function(){const a=[2060, anchor('BoardFile','left',0.3)[1]], b=anchor('IterFiles','left',0.25); link({p1:a,p2:b,pts:[[2060,b[1]]],dash:true,end:'open',label:'«use»\nfolderFor()',seg:0,lpos:[44,0]});})();
+fit();
+</script></body></html>

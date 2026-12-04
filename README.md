@@ -1,12 +1,27 @@
 # Conway's Game of Life (POO)
 
-**Group 2**
+**Group 2** — Belouchrani Mustapha (Costifa), HOUAMEL Moudjib Abdelmouain (moudjib20)
 
 **Teacher:** maryam-cesi was added to the repository.
 
-An object-oriented C++ implementation of Conway's Game of Life with a console mode and an SFML graphical window.
+## Presentation
 
-## Rules
+An object-oriented C++17 implementation of Conway's Game of Life with two programs that share the same
+business code: a console version (`game.exe`) and an SFML 3 graphical window (`game_gui.exe`).
+
+## Features
+
+- Conway's rule B3/S23 (a dead cell with 3 living neighbours is born; a living cell with 2 or 3 survives).
+- Start from a random board, from ready-made patterns, or from a board file (`boards/glider.txt`).
+- Fixed borders by default; optional torus (`--torus` or "Yes (torus)" in the window).
+- Obstacles (`2` dead obstacle, `3` living obstacle) that never change.
+- Statistics: generation number, alive cells and maximum alive cells.
+- Stop conditions: empty board, stable board (still life), generation limit (10-5000).
+- Console version: every generation is saved in `<name>_out/iteration_N.txt`.
+- Window version: settings screen, mouse and keyboard editing, pause, speed.
+- Parallel computation of a generation on big boards (threads).
+
+### Rules
 
 - Classic (B3/S23): a living cell with 2 or 3 living neighbours stays alive; a dead cell with exactly 3 living neighbours becomes alive.
 - By default the borders are walls: a cell on the border simply has fewer neighbours (outside the board counts as dead).
@@ -17,8 +32,9 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 
 The code is split in three layers, one folder each in `include/` and `src/`.
 Dependencies flow **presentation -> metier (business) -> donnees (data)**. The business layer
-uses the data layer to read boards (`GameFactory` calls `BoardFile`) and write iteration files
-(`Simulation` uses `IterationFiles`). No file in `metier/` includes `presentation/`, and no file
+is therefore **not independent** of the data layer: `GameFactory` calls `BoardFile::read` and
+`IterationFiles::folderFor`, `Simulation` owns an `IterationFiles` and `BoardConverter` converts to and from
+`BoardData`. No file in `metier/` includes `presentation/`, and no file
 in `donnees/` includes `metier/`.
 
 | Layer | Class | Role |
@@ -41,10 +57,10 @@ in `donnees/` includes `metier/`.
 | donnees | `BoardFile`, `BoardData` | Reads / writes a board text file (numbers only, no `Grid`) |
 | donnees | `IterationFiles` | The output folder (`glider_out/`, `random_out/`, `patterns_out/`) and the `iteration_N.txt` files |
 
-The UML diagrams (class, sequence, and two activity diagrams: console and window) are in [docs/](docs/).
+The UML diagrams (architecture, class, sequence, and two activity diagrams: console and window) are in [docs/uml/](docs/uml/); their editable sources are in [docs/uml/src/](docs/uml/src/).
 The technical report (in French) is [docs/rapport-technique.md](docs/rapport-technique.md); it also lists the differences between the console and the window version.
 
-## OOP concepts used
+## OOP concepts
 
 - **Encapsulation**: cell data is private and changed only through `setAlive`; a `Cell` hides its state pointer.
 - **Inheritance**: `ClassicRule` inherits from `Rule`; `AliveState`, `DeadState` and `ObstacleState` inherit from `CellState`.
@@ -58,33 +74,47 @@ The technical report (in French) is [docs/rapport-technique.md](docs/rapport-tec
 - **Three layers**: the business layer does not depend on the console or SFML. It uses `BoardFile` to read boards and `IterationFiles` to write iteration files; only `BoardFile` / `IterationFiles` access the filesystem. Only `ConsoleView` prints, and only `SettingsScreen` / `Renderer` use SFML.
 - **Exceptions**: wrong file (`std::runtime_error`), wrong argument or size (`std::invalid_argument`), input closed (`InputClosed`), all caught in `main`.
 
-## Input file format
+## Requirements
+
+- g++ with C++17 support and `make` (on Windows: `mingw32-make`, for example MinGW-w64 13.1 or MSYS2 UCRT64).
+- SFML **3** (only for the window version). SFML 2 does not work: the code uses the SFML 3 API.
+- No library is needed for the console version and the tests.
+
+## Installing SFML 3
+
+- **Windows (MinGW-w64 13.1)**: download "SFML 3.0.2 - GCC 13.1.0 MinGW (SEH) 64-bit" from the SFML website and
+  unzip it, for example in `C:\SFML-3.0.2`. The compiler must be the same version as the one SFML was built with.
+  In PowerShell, before `mingw32-make gui`:
+  ```
+  $env:Path = "C:\mingw64-13.1\bin;C:\SFML-3.0.2\bin;" + $env:Path
+  $env:CPLUS_INCLUDE_PATH = "C:\SFML-3.0.2\include"
+  $env:LIBRARY_PATH = "C:\SFML-3.0.2\lib"
+  ```
+  `C:\SFML-3.0.2\bin` must stay in `Path` to start `game_gui.exe` (it contains the SFML DLLs).
+- **Windows (MSYS2 UCRT64)**: `pacman -S mingw-w64-ucrt-x86_64-sfml`.
+- **Linux**: SFML 3 from your distribution if it has version 3, otherwise built from source with CMake
+  (`libsfml-dev` on Ubuntu 24.04 is SFML 2.6 and does not work). If SFML is installed in another folder, set
+  `CPLUS_INCLUDE_PATH`, `LIBRARY_PATH` and `LD_LIBRARY_PATH` the same way.
+
+## Build
+
+### Console version
 
 ```
-5 10
-0 0 1 0 0 0 0 0 0 0
-0 0 0 1 0 0 0 0 0 0
-0 1 1 1 0 0 0 0 0 0
-0 0 0 0 0 0 0 0 0 0
-0 0 0 0 0 0 0 0 0 0
+make            (Windows: mingw32-make)
 ```
 
-The first line is `rows cols`. Then there are `rows` lines with `cols` values separated by spaces. Normal boards use `0` for dead cells and `1` for living cells. Empty lines are ignored. Examples are in `boards/`.
+Builds `game.exe`. No SFML needed.
 
-Obstacle boards additionally use `2` for a dead obstacle and `3` for a living obstacle. Obstacles never change (see `boards/test_obstacles.txt`).
+### Window version
 
-`BoardFile::read` stops with a clear error (`std::runtime_error`) when:
+```
+make gui        (Windows: mingw32-make gui)
+```
 
-- the file cannot be opened,
-- the first line is not two numbers, or the size is wrong (rows 1-100, columns 1-200),
-- there are fewer lines than `rows` (missing lines) or more,
-- a line does not have exactly `cols` values,
-- a value is not `0`, `1`, `2` or `3`.
+Builds `game_gui.exe` with SFML 3 (`-lsfml-graphics -lsfml-window -lsfml-system`).
 
-## Build and run
-
-Needs g++ with C++17 and `make` (on Windows with MSYS2 the command is `mingw32-make`).
-The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x86_64-sfml` in the MSYS2 UCRT64 terminal; on Linux: SFML 3 from your distribution if it has version 3, otherwise built from source; `libsfml-dev` on Ubuntu 24.04 is SFML 2.6 and does not work).
+### All commands
 
 | Command | What it does |
 |---------|--------------|
@@ -93,6 +123,8 @@ The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x
 | `make gui` | builds the graphical game `game_gui.exe` (SFML) |
 | `make test` | builds and runs the unit tests `tests.exe` (no SFML needed) |
 | `make clean` | removes the executables |
+
+## Running
 
 ### Start with a board file (command line)
 
@@ -129,7 +161,7 @@ buttons -100 / -10 / +10 / +100). The maximum number of generations is not the s
 Click **PLAY** or press Enter. If the file cannot be read, the error is shown in red on the same screen and the player can fix the path.
 Closing this window quits the program.
 
-## Window controls
+### Window controls
 
 In the SFML window (`.\game_gui.exe` after `make gui`):
 
@@ -148,22 +180,56 @@ Run the console version with `make run`. The window version needs two steps: `ma
 ## Tests
 
 ```
-make test
+make test       (Windows: mingw32-make test)
 ```
 
-The 45 tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns, the maximum alive count, the obstacles, the stop conditions of `Simulation`, the iteration files, `GameFactory`, `CommandLine` and the parallel step on a big board. `runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
+The 48 test functions print `All tests passed.` when everything is correct. They cover the grid (with and without
+wrap-around), the rules, reading and writing board files (missing file, empty file, wrong dimensions, missing or
+extra lines, wrong values, impossible write), the patterns, the maximum alive count, the obstacles, the stop
+conditions of `Simulation` (empty, stable, limit, wrong limit), the iteration files, `GameFactory`, `CommandLine`
+and the parallel step on a big board (compared with the one-thread result).
+`runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
 
-## Project structure
+## File format
+
+```
+5 10
+0 0 1 0 0 0 0 0 0 0
+0 0 0 1 0 0 0 0 0 0
+0 1 1 1 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0
+```
+
+The first line is `rows cols`. Then there are `rows` lines with `cols` values separated by spaces. Normal boards use `0` for dead cells and `1` for living cells. Empty lines are ignored. Examples are in `boards/`.
+
+Obstacle boards additionally use `2` for a dead obstacle and `3` for a living obstacle. Obstacles never change (see `boards/test_obstacles.txt`).
+
+`BoardFile::read` stops with a clear error (`std::runtime_error`) when:
+
+- the file cannot be opened,
+- the first line is not two numbers, or the size is wrong (rows 1-100, columns 1-200),
+- there are fewer lines than `rows` (missing lines) or more,
+- a line does not have exactly `cols` values,
+- a value is not `0`, `1`, `2` or `3`.
+
+## Folder organisation
 
 ```
 include/presentation/   CommandLine.h, Menu.h, ConsoleView.h, Renderer.h, SettingsScreen.h
 include/metier/         CellState.h, Cell.h, Grid.h, Rule.h, Game.h, Pattern.h,
                         GameSettings.h, GameFactory.h, BoardConverter.h, Simulation.h
 include/donnees/        BoardFile.h, IterationFiles.h
-src/<same folders>/     matching .cpp files, src/presentation/main.cpp (console) and main_gui.cpp (window)
+src/presentation/       CommandLine.cpp, Menu.cpp, ConsoleView.cpp, Renderer.cpp, SettingsScreen.cpp,
+                        main.cpp (console) and main_gui.cpp (window)
+src/metier/             matching .cpp files of include/metier/
+src/donnees/            BoardFile.cpp, IterationFiles.cpp
 tests/                  tests.cpp
-boards/                 example board files
+boards/                 example board files (glider, blinker, obstacles, wrong files used by the tests)
 assets/fonts/           DejaVuSans.ttf, the font of the settings screen (free license in the same folder)
-docs/                   UML diagrams (PNG) with their explanation
+docs/                   technical report (French), class / sequence / activity explanations
+docs/uml/               UML diagrams (PNG)
+docs/uml/src/           editable sources of the diagrams and build.sh to regenerate the PNG
+docs/captures/          real screenshots of the console, the window and the tests
 Makefile                build commands
 ```

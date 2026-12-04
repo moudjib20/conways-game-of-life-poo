@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><div id="canvas"></div><script src="engine.js"></script><script>
+function C(id, cls, cx, cy, html, w) { const d = box({id:id, x:0, y:0, cls:cls, html:html||'', w:w}); const r = d.getBoundingClientRect(); d.style.left=(cx-r.width/2)+'px'; d.style.top=(cy-r.height/2)+'px'; return d; }
+const A=(id,cx,cy,t,w)=>C(id,'action',cx,cy,t,w||220), D=(id,cx,cy)=>C(id,'dec',cx,cy), I=(id,cx,cy)=>C(id,'ini',cx,cy), F=(id,cx,cy)=>C(id,'fin',cx,cy), M=(id,cx,cy)=>C(id,'dec',cx,cy);
+function N(id,x,y,w,html){ return box({id:id,x:x,y:y,cls:'note',w:w,html:html}); }
+const lanes=[['Joueur',0,340],['Couche présentation (main_gui.cpp, SettingsScreen, Renderer)',340,1300],['Couche métier',1300,1770],['Couche données',1770,2080]];
+const H=2560;
+lanes.forEach(([n,a,b])=>{ const h=el('div','lanehead',n); h.style.width=(b-a)+'px'; place(h,a,20); const l=el('div','lane'); l.style.width=(b-a)+'px'; l.style.height=(H-56)+'px'; place(l,a,56); });
+
+// ---- start, command line, default settings
+I('i',170,95);
+A('launch',170,165,'Lancer <b>game_gui.exe</b><br>[fichier] [--torus]',200);
+A('parse',760,240,'<i>CommandLine::parse</i>(argc, argv)',270);
+D('d1',760,320);
+A('err1',520,320,'<i>main</i> : « Error: … »<br>code de retour 1',190); F('f1',520,400);
+A('def',760,415,'<i>GuiSettings</i> par défaut : Random,<br>20 × 40, sans wrap, 100 ms,<br><b>maxGenerations = 30</b>',270);
+D('d2',760,505);
+A('fargs',1070,505,'mode File, filePath = fichier,<br>wrap = --torus',240);
+M('m2',760,580);
+A('screen',760,650,'Créer <i>SettingsScreen</i>(settings) :<br>fenêtre 760 × 640, police',260);
+N('nfont',930,600,300,'Police introuvable : <i>runtime_error</i> → <i>main</i> : « Error: … », code 1');
+
+// ---- settings screen loop (SettingsScreen::run)
+M('mS',760,725);
+M('mP',760,775);
+A('poll',760,840,'<i>window_.pollEvent()</i> :<br>événement suivant',220);
+D('d3',760,915);
+A('closeS',520,915,'<i>window_.close()</i> ;<br>run() → std::nullopt',190);
+F('fS',520,975);
+A('handle',1080,935,'Traiter l\'événement :<br>clic gauche → <i>click(x, y)</i> : bouton touché<br>(mode, zone chemin, Rows, Columns,<br>Wrap, Speed, Max generations, PLAY)<br>texte → <i>typeChar(c)</i> (si saisie du chemin)<br>Entrée → startRequested_ = true<br>Échap → fin de la saisie du chemin',330);
+D('d4',760,1045);
+A('draw',520,1125,'<i>draw()</i> : réglages, choix en vert,<br>erreur en rouge',250);
+A('try',760,1125,'<i>tryStart()</i>',150);
+A('create',1530,1125,'<i>GameFactory::create</i><br>(settings.game)',210);
+D('dM',1530,1195);
+A('gridR',1420,1270,'Grid(rows, cols, wrap) puis<br>randomize(0.3) ou placePatterns',220);
+A('read',1920,1195,'<i>BoardFile::read</i>(filePath) :<br>lire et vérifier le format',240);
+D('dR',1920,1270);
+A('toGrid',1660,1270,'<i>BoardConverter</i><br>::toGrid(data, wrap)',190);
+A('errS',1080,1320,'error_ = « Error: » + e.what()<br>(exception <i>runtime_error</i>)',260);
+M('mG',1530,1375);
+A('game',1530,1440,'Créer <i>Game</i>(grille, ClassicRule)',250);
+A('okS',760,1440,'result = s_ ; <i>window_.close()</i> ;<br>run() → le Game',250);
+A('sim',1530,1525,'Créer <i>Simulation</i>(game,<br>settings.maxGenerations) :<br>pas de fichiers ; Extinct si grille vide',290);
+N('nmax',1320,1640,430,'<b>maxGenerations</b> (nombre de générations, 30 par défaut, 10-5000) ≠ <b>delayMs</b> (vitesse : 300, 100 ou 30 ms)');
+A('rend',760,1605,'cellSize 25 → 5 (fenêtre ≤ 1200 × 750) ;<br>créer <i>Renderer</i>(rows, cols, cellSize, delayMs)',330);
+
+// ---- game loop (main_gui.cpp)
+M('mL',760,1690);
+D('dOpen',760,1760);
+A('endW',520,1760,'<i>main</i> : return 0',170);
+F('fEnd',520,1840);
+A('pollE',760,1870,'<i>Renderer::pollEvents</i>(grid) : chaque événement<br>Espace → pause / reprise<br>↑ / ↓ → délai ÷ 2 / × 2 (10-1000 ms)<br>fermeture → <i>window_.close()</i>',320);
+D('dCh',760,1985);
+A('gmod',1530,1985,'Modifier la grille : <i>Grid::setAlive</i>,<br><i>setObstacle / removeObstacle</i>,<br><i>randomize, clear, Pattern::placeOn</i>',280);
+A('gch',1530,2075,'<i>Simulation::gridChanged()</i> :<br>Stable / Extinct → Running<br>(Extinct si vide), LimitReached reste',280);
+M('mC',760,2075);
+D('dStep',760,2160);
+A('step',1530,2160,'<i>Simulation::step()</i> → <i>Game::step()</i><br>(threads si ≥ 2500 cellules) ;<br>clock.restart()',280);
+A('upd',1530,2250,'<i>updateState</i> : Extinct, Stable,<br>LimitReached ou Running',260);
+M('mT',760,2310);
+A('title',760,2380,'<i>setTitle</i> : Gen, Alive, Max alive, délai,<br>[PAUSED] / [STABLE] / [EMPTY] / [LIMIT REACHED]',350);
+A('drawG',760,2460,'<i>Renderer::draw</i>(grid)',200);
+N('nstop',1320,2370,430,'Stable, Extinct ou LimitReached : <i>step()</i> n\'est plus appelé mais la fenêtre reste ouverte. Une modification de la grille relance Stable / Extinct, pas LimitReached.');
+
+// ---- player actions (Joueur lane)
+A('j1',170,790,'Choisir le mode :<br>Random, Patterns ou File',230);
+D('dj',170,870);
+A('j2',170,945,'Cliquer la zone « Board file »,<br>taper le chemin',230);
+M('mj',170,1025);
+A('j3',170,1120,'Régler Rows / Columns<br>(5-50 / 5-80, sauf File),<br>Wrap, Speed (300 / 100 / 30 ms),<br>Max generations (±10 / ±100)',260);
+A('j4',170,1230,'Cliquer <b>PLAY</b> ou appuyer<br>sur Entrée (ou fermer)',230);
+A('jG',170,1870,'Jouer : clic gauche (cellule),<br>clic droit (obstacle),<br>Espace, R, C, 1-5, ↑ / ↓,<br>fermer la fenêtre',250);
+
+const E=(a,as,b,bs,o)=>link(Object.assign({from:a,fs:as,to:b,ts:bs,end:'open',lcls:'guard'},o||{}));
+const S=(a,as,b,bs,o)=>link(Object.assign({from:a,fs:as,to:b,ts:bs,end:'open',dash:true,lcls:'lbl'},o||{}));
+E('i','bottom','launch','top');
+E('launch','bottom','parse','left',{route:'vh'});
+E('parse','bottom','d1','top');
+E('d1','left','err1','right',{label:'[argument invalide]',lpos:[0,-8]});
+E('err1','bottom','f1','top');
+E('d1','bottom','def','top',{label:'[arguments corrects]',lpos:[-70,2]});
+E('def','bottom','d2','top');
+E('d2','right','fargs','left',{label:'[fichier en argument]',lpos:[0,-8]});
+E('d2','bottom','m2','top',{label:'[aucun fichier]',lpos:[-50,2]});
+E('fargs','bottom','m2','right',{route:'vh'});
+E('m2','bottom','screen','top');
+E('screen','bottom','mS','top');
+E('mS','bottom','mP','top');
+E('mP','bottom','poll','top');
+E('poll','bottom','d3','top');
+E('d3','left','closeS','right',{label:'[Closed]',lpos:[0,-8]});
+E('closeS','bottom','fS','top');
+addText(500,980,'main : return 0','end','guard');
+E('d3','right','handle','left',{label:'[autre événement]',lpos:[0,-8],tf:0.33});
+(function(){const a=anchor('handle','top',0.5),b=anchor('mP','right'); link({p1:a,p2:b,pts:[[a[0],b[1]]],end:'open'});})();
+E('d3','bottom','d4','top',{label:'[plus d\'événement]',lpos:[-68,2]});
+E('d4','left','draw','top',{route:'hv',label:'[sinon]',lpos:[0,-8],seg:0});
+(function(){const a=anchor('draw','left'),b=anchor('mS','left'); link({p1:a,p2:b,pts:[[375,a[1]],[375,b[1]]],end:'open'});})();
+E('d4','bottom','try','top',{label:'[startRequested_]',lpos:[-62,2]});
+E('try','right','create','left',{label:'startRequested_ = false',lpos:[-200,-8],lcls:'lbl'});
+E('create','bottom','dM','top');
+E('dM','left','gridR','top',{route:'hv',label:'[Random ou Patterns]',lpos:[-20,-8],seg:0});
+E('dM','right','read','left',{label:'[File]',lpos:[0,-8]});
+E('read','bottom','dR','top');
+E('dR','left','toGrid','right',{label:'[correct]',lpos:[0,-8]});
+(function(){const a=anchor('dR','bottom'),b=anchor('errS','right'); link({p1:a,p2:b,pts:[[a[0],b[1]]],end:'open',label:'[fichier absent ou incorrect : exception]',seg:1,lpos:[350,-8],lcls:'guard'});})();
+(function(){const a=anchor('errS','left'),b=anchor('draw','bottom'); link({p1:a,p2:b,pts:[[b[0],a[1]]],end:'open'});})();
+E('gridR','bottom','mG','left',{route:'vh'});
+E('toGrid','bottom','mG','right',{route:'vh'});
+E('mG','bottom','game','top');
+E('game','left','okS','right');
+E('okS','bottom','sim','left',{route:'vh'});
+E('sim','bottom','rend','right',{route:'vh'});
+E('rend','bottom','mL','top');
+E('mL','bottom','dOpen','top');
+E('dOpen','left','endW','right',{label:'[fenêtre fermée]',lpos:[0,-8]});
+E('endW','bottom','fEnd','top');
+E('dOpen','bottom','pollE','top',{label:'[renderer.isOpen()]',lpos:[-70,2]});
+E('pollE','bottom','dCh','top');
+E('dCh','right','gmod','left',{label:'[clic gauche / droit, R, C, 1-5 : grille modifiée]',lpos:[0,-8]});
+E('gmod','bottom','gch','top');
+E('gch','left','mC','right');
+E('dCh','bottom','mC','top',{label:'[sinon]',lpos:[-30,2]});
+E('mC','bottom','dStep','top');
+E('dStep','right','step','left',{label:'[!isPaused() et isRunning() et délai écoulé]',lpos:[0,-8]});
+E('step','bottom','upd','top');
+E('upd','bottom','mT','right',{route:'vh'});
+E('dStep','bottom','mT','top',{label:'[sinon]',lpos:[-30,2]});
+E('mT','bottom','title','top');
+E('title','bottom','drawG','top');
+(function(){const a=anchor('drawG','bottom'),b=anchor('mL','left'); link({p1:a,p2:b,pts:[[a[0],2520],[380,2520],[380,b[1]]],end:'open'});})();
+
+// player flow (dashed = events between the player and the window)
+S('screen','left','j1','top',{route:'hv',label:'«fenêtre affichée»',seg:0,lpos:[60,-8]});
+E('j1','bottom','dj','top');
+E('dj','bottom','j2','top',{label:'[File]',lpos:[25,2]});
+(function(){const a=anchor('dj','left'),b=anchor('mj','left'); link({p1:a,p2:b,pts:[[30,a[1]],[30,b[1]]],end:'open',label:'[Random / Patterns]',seg:0,lpos:[0,-8],lcls:'guard'});})();
+E('j2','bottom','mj','top');
+E('mj','bottom','j3','top');
+E('j3','bottom','j4','top');
+S('j4','right','poll','left',{route:'hvh',mid:356,label:'«événements SFML»',seg:2,lpos:[30,-8]});
+S('jG','right','pollE','left',{label:'«événements SFML»',lpos:[0,-8]});
+fit();
+</script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><div id="canvas"></div><script src="engine.js"></script><script src="seq.js"></script><script>
+seq([
+ {id:'j', x:50, actor:true, label:'Joueur'},
+ {id:'main', x:220, label:'<b>main()</b><br><small>main_gui.cpp</small>'},
+ {id:'rd', x:470, label:'<u>renderer : Renderer</u>'},
+ {id:'grid', x:760, label:'<u>grid_ : Grid</u>'},
+ {id:'cell', x:930, label:'<u>: Cell</u>'},
+ {id:'sim', x:1130, label:'<u>simulation : Simulation</u>'}
+],[
+ {t:'frag', kind:'loop', guard:'renderer.isOpen()', l:'main', r:'sim'},
+ {t:'call', from:'main', to:'rd', label:'pollEvents(simulation.game().grid())'},
+ {t:'async', from:'j', to:'rd', label:'clic gauche (x, y)'},
+ {t:'call', from:'rd', to:'rd', label:'handleClick(grid, Left, x, y)'},
+ {t:'note', on:'rd', dx:24, text:'r = y / cellSize_, c = x / cellSize_', w:230},
+ {t:'call', from:'rd', to:'grid', label:'isObstacle(r, c)', r:'false   (si true : return false)'},
+ {t:'call', from:'rd', to:'grid', label:'isAlive(r, c)', r:'alive'},
+ {t:'call', from:'rd', to:'grid', label:'setAlive(r, c, !alive)'},
+ {t:'call', from:'grid', to:'cell', label:'setAlive(!alive)', r:null},
+ {t:'pop', p:'grid'},
+ {t:'pop', p:'rd'},
+ {t:'ret', from:'rd', to:'main', label:'true (grille modifiée)'},
+ {t:'frag', kind:'opt', guard:'grille modifiée', l:'main', r:'sim'},
+ {t:'call', from:'main', to:'sim', label:'gridChanged()', r:null},
+ {t:'note', on:'sim', dx:-210, text:'Stable / Extinct → Running<br>(LimitReached reste)', w:180},
+ {t:'end'},
+ {t:'frag', kind:'opt', guard:'!renderer.isPaused() et simulation.isRunning() et délai écoulé', l:'main', r:'sim'},
+ {t:'call', from:'main', to:'sim', label:'step()   (voir séquence 1)', r:'bool'},
+ {t:'end'},
+ {t:'call', from:'main', to:'rd', label:'setTitle(génération, vivantes, état)', r:null},
+ {t:'call', from:'main', to:'rd', label:'draw(grid)', r:null},
+ {t:'end'},
+],{initial:['main']});
+</script></body></html>

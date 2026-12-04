@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><div id="canvas"></div><script src="engine.js"></script><script src="seq.js"></script><script>
+seq([
+ {id:'ex', x:150, label:'<u>game_ : Game</u><br><small>(exécuté par le thread principal<br>ou par un std::thread)</small>'},
+ {id:'grid', x:430, label:'<u>grid_ : Grid</u>'},
+ {id:'cell', x:640, label:'<u>: Cell</u>'},
+ {id:'state', x:820, label:'<u>: CellState</u>'},
+ {id:'rule', x:1020, label:'<u>rule_ : Rule</u>'},
+ {id:'next', x:1220, label:'<u>next : Grid</u>'}
+],[
+ {t:'frag', kind:'loop', guard:'r de firstRow à endRow − 1, c de 0 à cols − 1', l:'ex', r:'next'},
+ {t:'call', from:'ex', to:'grid', label:'countNeighbors(r, c)'},
+ {t:'frag', kind:'loop', guard:'8 voisines (dr, dc)', l:'grid', r:'state'},
+ {t:'call', from:'grid', to:'grid', label:'isAlive(r+dr, c+dc)'},
+ {t:'note', on:'grid', dx:-250, text:'hors grille : morte (murs)<br>ou ramenée dedans (wrap)', w:200},
+ {t:'call', from:'grid', to:'cell', label:'isAlive()'},
+ {t:'call', from:'cell', to:'state', label:'isAlive()   (virtuel)', r:'bool'},
+ {t:'ret', from:'cell', to:'grid', label:'bool'},
+ {t:'pop', p:'grid'},
+ {t:'end'},
+ {t:'ret', from:'grid', to:'ex', label:'n'},
+ {t:'call', from:'ex', to:'grid', label:'isAlive(r, c)', r:'alive'},
+ {t:'call', from:'ex', to:'rule', label:'nextState(alive, n)   (virtuel)', r:'vivante : bool'},
+ {t:'call', from:'ex', to:'next', label:'setAlive(r, c, vivante)', r:null},
+ {t:'note', on:'next', dx:-260, text:'ne change rien sur un obstacle<br>(Cell::setAlive)', w:220},
+ {t:'end'},
+],{initial:['ex']});
+</script></body></html>

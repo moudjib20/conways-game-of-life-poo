@@ -31,7 +31,7 @@ sinon `LimitReached`, sinon `Running`.
 `CommandLine::parse` lit les arguments, `GameFactory::create` lit le fichier avec `BoardFile::read` (données) et construit
 la grille avec `BoardConverter::toGrid`. Un fichier faux lève `std::runtime_error`, qui remonte jusqu'à `main`
 (message, code de retour 1). Sinon `main` demande la vitesse et le maximum de générations, appelle
-`GameFactory::outputFolder` puis crée la `Simulation`, qui crée `glider_out/` et écrit `iteration_0.txt`.
+`GameFactory::outputFolder` (qui délègue à `IterationFiles::folderFor` en mode fichier) puis crée la `Simulation`, qui crée `glider_out/` et écrit `iteration_0.txt`.
 
 ## 3. Clic du joueur dans la fenêtre SFML
 

@@ -1,0 +1,40 @@
+body { margin:0; background:#fff; font-family: 'DejaVu Sans', 'Liberation Sans', sans-serif; }
+#canvas { position:relative; width:3000px; height:3000px; }
+#links { position:absolute; left:0; top:0; width:3000px; height:3000px; overflow:visible; z-index:2; pointer-events:none; }
+.class, .pkg, .action, .free, .dec, .ini, .fin, .lane, .bar, .note, .obj, .frag { position:absolute; box-sizing:border-box; }
+.class { background:#fffbe6; border:1.5px solid #222; font-size:13px; z-index:3; min-width:120px; }
+.class.small { font-size:12px; }
+.chead { text-align:center; padding:5px 10px 4px; border-bottom:1.5px solid #222; background:#fff3c4; }
+.stereo { font-size:11.5px; }
+.cname { font-weight:bold; font-size:14px; }
+.cname.ab, .m.ab { font-style:italic; }
+.comp { padding:3px 8px; border-bottom:1.5px solid #222; min-height:8px; }
+.comp:last-child { border-bottom:none; }
+.m { white-space:nowrap; line-height:1.42; font-family:'DejaVu Sans Mono', monospace; font-size:11.5px; }
+.m.st { text-decoration:underline; }
+.pkg { border:1.5px solid #555; background:#f6f9fc; z-index:1; }
+.pkgtab { position:absolute; top:-27px; left:-1.5px; border:1.5px solid #555; border-bottom:none; background:#e3ecf5; padding:3px 12px; font-weight:bold; font-size:14px; height:27px; box-sizing:border-box; }
+.pkgnote { position:absolute; right:10px; top:6px; font-size:12px; color:#444; font-style:italic; }
+.lbl { font-size:12px; fill:#111; font-style:italic; }
+.mult { font-size:12px; fill:#111; }
+.guard { font-size:12px; fill:#111; }
+.free { font-size:13px; z-index:3; }
+.title { font-size:20px; font-weight:bold; }
+.note { background:#fdfde0; border:1.2px solid #777; font-size:12px; padding:6px 8px; z-index:3; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+/* activity */
+.action { background:#eef5ff; border:1.5px solid #222; border-radius:16px; font-size:13px; padding:8px 12px; text-align:center; z-index:3; }
+.dec { width:34px; height:34px; z-index:3; }
+.dec::before { content:''; position:absolute; left:5px; top:5px; width:24px; height:24px; background:#fff; border:1.5px solid #222; transform:rotate(45deg); }
+.ini { width:26px; height:26px; border-radius:50%; background:#111; z-index:3; }
+.fin { width:30px; height:30px; border-radius:50%; border:2px solid #111; background:#fff; z-index:3; }
+.fin::after { content:''; position:absolute; left:5px; top:5px; width:16px; height:16px; border-radius:50%; background:#111; }
+.lane { border:1.5px solid #333; border-top:none; z-index:0; }
+.lanehead { position:absolute; border:1.5px solid #333; background:#e9eef5; font-weight:bold; font-size:14px; text-align:center; padding:8px 0; box-sizing:border-box; z-index:1;}
+.bar { background:#111; z-index:3; }
+/* sequence */
+.obj { border:1.5px solid #222; background:#fffbe6; padding:6px 10px; font-size:13px; text-align:center; z-index:3; white-space:nowrap; }
+.obj u { text-decoration:underline; }
+.frag { border:1.4px solid #333; z-index:1; }
+.fragtab { position:absolute; left:-1px; top:-1px; background:#fff; border:1.4px solid #333; font-weight:bold; font-size:12px; padding:2px 8px 2px 6px; clip-path: polygon(0 0,100% 0,100% 65%, calc(100% - 8px) 100%, 0 100%); }
+.fragguard { position:absolute; font-size:12px; background:#fff; padding:0 3px; z-index:4; }
+.actor { position:absolute; text-align:center; font-size:13px; z-index:3; }

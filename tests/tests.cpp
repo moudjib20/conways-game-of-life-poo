@@ -692,6 +692,83 @@ void testParallelStep() {
     CHECK(runAndCompare(start, expected, 4, classic));
 }
 
+// Writes a small text file for the file tests below.
+static void writeText(const std::string& path, const std::string& text) {
+    std::FILE* f = std::fopen(path.c_str(), "w");
+    std::fputs(text.c_str(), f);
+    std::fclose(f);
+}
+
+// Returns true if BoardFile::read(path) throws std::runtime_error.
+static bool readFails(const std::string& path) {
+    try {
+        BoardFile::read(path);
+    } catch (const std::runtime_error&) {
+        return true;
+    }
+    return false;
+}
+
+// File errors not covered above: empty file, wrong first line, more lines than announced.
+void testBoardFileOtherErrors() {
+    writeText("test_empty_tmp.txt", "");
+    CHECK(readFails("test_empty_tmp.txt"));
+    writeText("test_header_tmp.txt", "2 x\n0 0\n0 0\n");
+    CHECK(readFails("test_header_tmp.txt"));
+    writeText("test_header_tmp.txt", "2 2 7\n0 0\n0 0\n");  // three numbers on the first line
+    CHECK(readFails("test_header_tmp.txt"));
+    writeText("test_extra_tmp.txt", "2 2\n0 1\n1 0\n1 1\n");  // 3 rows for "2 2"
+    CHECK(readFails("test_extra_tmp.txt"));
+    writeText("test_blank_tmp.txt", "\n2 2\n\n0 1\n\n1 0\n\n");  // empty lines are ignored
+    CHECK(!readFails("test_blank_tmp.txt"));
+    std::remove("test_empty_tmp.txt");
+    std::remove("test_header_tmp.txt");
+    std::remove("test_extra_tmp.txt");
+    std::remove("test_blank_tmp.txt");
+}
+
+// Writing is impossible: missing folder for BoardFile, a file in place of the
+// output folder for IterationFiles (and so for Simulation).
+void testWriteImpossible() {
+    bool thrown = false;
+    try {
+        BoardFile::write(BoardConverter::toData(Grid(2, 2)), "no_such_folder_tmp/out.txt");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+
+    writeText("blocking_file_tmp", "not a folder");
+    thrown = false;
+    try {
+        IterationFiles files("blocking_file_tmp/out");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+
+    thrown = false;
+    try {
+        Simulation sim(Game(gridFromText({"#"}), std::make_unique<ClassicRule>()), 10,
+                       "blocking_file_tmp/out");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+    std::remove("blocking_file_tmp");
+}
+
+// The generation limit must be at least 1.
+void testSimulationBadLimit() {
+    bool thrown = false;
+    try {
+        Simulation sim(Game(3, 3), 0);
+    } catch (const std::invalid_argument&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
 int main() {
     testCellStates();
     testGridBasics();
@@ -738,6 +815,9 @@ int main() {
     testSimulationWritesIterations();
     testCommandLine();
     testParallelStep();
+    testBoardFileOtherErrors();
+    testWriteImpossible();
+    testSimulationBadLimit();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";

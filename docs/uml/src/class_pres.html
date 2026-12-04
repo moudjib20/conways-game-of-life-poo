@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body><div id="canvas"></div><script src="engine.js"></script><script>
+pkg({id:'PP', x:20, y:47, w:1640, h:858, name:'presentation (couche présentation)'});
+pkg({id:'PM', x:20, y:940, w:1640, h:180, name:'metier', color:'#fbf8ef'});
+pkg({id:'PD', x:1720, y:47, w:560, h:1073, name:'donnees (couche données)', color:'#f3f8f1'});
+
+cls({id:'Opts', x:50, y:80, stereo:'struct', name:'CommandLineOptions', attrs:['+ filePath : string','+ torus : bool = false'], ops:[]});
+cls({id:'CL', x:50, y:250, stereo:'utility', name:'CommandLine', attrs:[], ops:['$+ parse(argc : int, argv : const char* const[]) : CommandLineOptions']});
+cls({id:'Menu', x:610, y:80, stereo:'utility', name:'Menu', attrs:[], ops:['$+ createGame(settings : GameSettings&) : Game','$+ chooseMode() : StartMode','$+ chooseSize(rows : int&, cols : int&)','$+ chooseWrap() : bool','$+ chooseFilePath() : string','$+ chooseDelayMs() : int','$+ chooseMaxGenerations() : int','$- askNumber(question : const string&, min : int, max : int) : int']});
+cls({id:'RTE', x:1240, y:80, name:'std::runtime_error', attrs:null, ops:null});
+cls({id:'IC', x:1240, y:250, name:'InputClosed', attrs:null, ops:['+ InputClosed()']});
+cls({id:'CV', x:50, y:450, stereo:'utility', name:'ConsoleView', attrs:[], ops:['$+ clearScreen()','$+ printHeader(game : const Game&)','$+ printGrid(grid : const Grid&)','$+ show(simulation : const Simulation&)','$+ printEnd(simulation : const Simulation&)']});
+cls({id:'Rd', x:610, y:450, name:'Renderer', attrs:['- cellSize_ : int','- delayMs_ : int','- paused_ : bool','- window_ : sf::RenderWindow'], ops:['+ Renderer(rows : int, cols : int, cellSize : int = 20, delayMs : int = 100)','+ isOpen() : bool','+ pollEvents(grid : Grid&) : bool','+ draw(grid : const Grid&)','+ setTitle(title : const string&)','+ isPaused() : bool','+ delayMs() : int','$+ controlsHelp() : string','- handleClick(grid : Grid&, button : Mouse::Button, x : int, y : int) : bool','- handleKey(grid : Grid&, key : Keyboard::Key) : bool','- placePattern(grid : Grid&, number : int) : bool']});
+
+cls({id:'SS', x:1250, y:330, name:'SettingsScreen', attrs:['- s_ : GuiSettings','- window_ : sf::RenderWindow','- font_ : sf::Font','- buttons_ : vector&lt;Button&gt;','- editingPath_ : bool','- error_ : string','- startRequested_ : bool'], ops:['+ SettingsScreen(initial : const GuiSettings&)','+ run(result : GuiSettings&) : optional&lt;Game&gt;','- draw()','- label(text : const string&, x : float, y : float,','      size : unsigned = 18,','      color : sf::Color = (230, 230, 230))','- button(text : const string&, x : float, y : float,','      w : float, selected : bool, enabled : bool,','      action : function&lt;void()&gt;)','- numberRow(name : const string&, y : float,','      value : int&, min : int, max : int, step : int,','      bigStep : int, enabled : bool)','- click(x : float, y : float)','- typeChar(c : char32_t)','- tryStart() : optional&lt;Game&gt;']});
+cls({id:'GS', x:1420, y:770, stereo:'struct', name:'GuiSettings', attrs:['+ game : GameSettings','+ delayMs : int = 100','+ maxGenerations : int = 30'], ops:[]});
+cls({id:'mSim', x:60, y:1000, name:'Simulation', attrs:null, ops:null});
+cls({id:'mGame', x:300, y:1000, name:'Game', attrs:null, ops:null});
+cls({id:'mGrid', x:520, y:1000, name:'Grid', attrs:null, ops:null});
+cls({id:'mFac', x:740, y:1000, stereo:'utility', name:'GameFactory', attrs:null, ops:null});
+cls({id:'mSet', x:960, y:1000, stereo:'struct', name:'GameSettings', attrs:null, ops:null});
+cls({id:'mPat', x:1180, y:1000, name:'Pattern', attrs:null, ops:null});
+cls({id:'mConv', x:1400, y:1000, stereo:'utility', name:'BoardConverter', attrs:null, ops:null});
+
+cls({id:'BD', x:1760, y:90, stereo:'struct', name:'BoardData', attrs:['+ rows : int = 0','+ cols : int = 0','+ cells : vector<vector<int>>'], ops:[]});
+cls({id:'BF', x:1760, y:330, stereo:'utility', name:'BoardFile', attrs:[], ops:['$+ read(path : const string&) : BoardData','$+ write(data : const BoardData&,','         path : const string&)']});
+cls({id:'IF', x:1760, y:560, name:'IterationFiles', attrs:['- folder_ : string'], ops:['+ IterationFiles(folder : const string&)','$+ folderFor(inputPath : const string&) : string','+ write(generation : int, data : const BoardData&)','+ folder() : const string&']});
+text({x:1760, y:880, w:480, html:'<i>Fichiers texte : boards/*.txt (lecture)<br>glider_out/, random_out/, patterns_out/ :<br>iteration_N.txt (écriture)</i>'});
+
+link({from:'CL', fs:'top', to:'Opts', ts:'bottom', dash:true, end:'open', label:'«create»', lpos:[35,4]});
+link({from:'IC', fs:'top', to:'RTE', ts:'bottom', end:'tri'});
+link({from:'Menu', fs:'right', ff:0.4, to:'IC', ts:'left', route:'hvh', dash:true, end:'open', label:'«throw»', seg:1, lpos:[0,-6]});
+(function(){const a=anchor('Menu','right',0.85), b=anchor('mFac','top',0.5); link({p1:a,p2:b,pts:[[1195,a[1]],[1195,915],[b[0],915]],dash:true,end:'open',label:'«use»',seg:1,lpos:[25,0]});})();
+link({from:'CV', fs:'bottom', ff:0.3, to:'mSim', ts:'top', dash:true, end:'open', route:'vhv', label:'«use»', seg:2, lpos:[25,-20]});
+link({from:'CV', fs:'bottom', ff:0.7, to:'mGame', ts:'top', dash:true, end:'open', route:'vhv'});
+link({from:'Rd', fs:'bottom', ff:0.2, to:'mGrid', ts:'top', dash:true, end:'open', route:'vhv', label:'«use» (dessine / modifie)', seg:0, lpos:[-80,10]});
+link({from:'Rd', fs:'bottom', ff:0.8, to:'mPat', ts:'top', dash:true, end:'open', route:'vhv', label:'«use» (touches 1-5)', seg:1, lpos:[0,-8]});
+(function(){const a=anchor('mFac','top',0.85), b=anchor('BF','left',0.6); link({p1:a,p2:b,pts:[[a[0],930],[1705,930],[1705,b[1]]],dash:true,end:'open',label:'«use»\nread()',seg:2,lpos:[-22,-60]});})();
+(function(){const a=anchor('mConv','right',0.5), b=anchor('BD','left',0.5); link({p1:a,p2:b,pts:[[1690,a[1]],[1690,b[1]]],dash:true,end:'open',label:'«use»',seg:2,lpos:[0,-6]});})();
+link({from:'mSim', fs:'bottom', to:'IF', ts:'bottom', p2:null, route:'vhv', mid:1160, dash:false, start:'diamondF', end:'open', label:'-files_   0..1', seg:1, lpos:[0,-6]});
+link({from:'BF', fs:'top', to:'BD', ts:'bottom', dash:true, end:'open', label:'«create»', lpos:[35,4]});
+link({from:'IF', fs:'top', to:'BF', ts:'bottom', dash:true, end:'open', label:'«use»', lpos:[25,4]});
+link({from:'SS', fs:'bottom', ff:0.75, to:'GS', ts:'top', tf:0.5, route:'vhv', start:'diamondF', end:'open', label:'-s_   1', seg:2, lpos:[28,4]});
+(function(){const a=anchor('GS','bottom',0.4), b=anchor('mSet','top',0.6); link({p1:a,p2:b,pts:[[a[0],972],[b[0],972]],start:'diamondF',end:'open',label:'+game   1',seg:1,lpos:[60,-6]});})();
+(function(){const a=anchor('SS','bottom',0.12), b=anchor('mFac','top',0.2); link({p1:a,p2:b,pts:[[a[0],950],[b[0],950]],dash:true,end:'open',label:'«use» create()',seg:1,lpos:[180,-6]});})();
+text({x:330, y:880, w:900, html:'<i>main.cpp et main_gui.cpp (fonctions main) relient les classes de présentation à <b>Simulation</b> et <b>GameFactory</b>.</i>'});
+(function(){const a=anchor('mFac','top',0.97), b=anchor('IF','left',0.85); link({p1:a,p2:b,pts:[[a[0],940],[1712,940],[1712,b[1]]],dash:true,end:'open',label:'«use» folderFor()',seg:2,lpos:[80,-10]});})();
+fit();
+</script></body></html>
