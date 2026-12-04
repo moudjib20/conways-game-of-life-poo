@@ -32,9 +32,40 @@ Le code est organisé en trois couches. La présentation contient `CommandLine`,
 
 La dépendance va de la présentation vers le métier, puis vers les données, mais le métier utilise bien directement la couche données : `GameFactory` lit les grilles avec `BoardFile`, et `Simulation` écrit les générations avec `IterationFiles` (en passant par `BoardConverter`). Le métier n'inclut pas la présentation; la séparation n'est donc pas une indépendance complète vis-à-vis des fichiers.
 
-Les diagrammes sont disponibles dans [class-diagram.md](class-diagram.md), [sequence-diagram.md](sequence-diagram.md), [activity-diagram.md](activity-diagram.md) et [uml/](uml/). Le diagramme de classes représente les associations principales, dont `Simulation` vers `BoardConverter`. La séquence décrit une génération : `Simulation` conserve la grille précédente, appelle `Game::step()`, sauvegarde éventuellement le résultat, puis détermine l'état. À partir de 2500 cellules, `Game` choisit un nombre de threads limité par le matériel, le nombre de lignes et un maximum de 8; avec un seul thread, le calcul reste sur le thread appelant. Le diagramme d'activité décrit le démarrage console, la lecture du fichier ou le menu, puis la boucle de simulation.
+Les diagrammes sont disponibles dans [class-diagram.md](class-diagram.md), [sequence-diagram.md](sequence-diagram.md), [activity-diagram.md](activity-diagram.md) et [uml/](uml/). Le diagramme de classes représente les associations principales, dont `Simulation` vers `BoardConverter`. La séquence décrit une génération : `Simulation` conserve la grille précédente, appelle `Game::step()`, sauvegarde éventuellement le résultat, puis détermine l'état. À partir de 2500 cellules, `Game` choisit un nombre de threads limité par le matériel, le nombre de lignes et un maximum de 8; avec un seul thread, le calcul reste sur le thread appelant. Deux diagrammes d'activité décrivent les deux programmes : `activity-console.png` (arguments ou menu, lecture du fichier, boucle de simulation avec fichiers d'itération) et `activity-gui.png` (écran de réglages SFML 3, erreurs de fichier, boucle de la fenêtre, pause, modification de la grille et arrêts).
 
 [CAPTURE: diagramme de classes montrant Simulation -> BoardConverter]
+
+## Diagrammes UML
+
+| Diagramme | Fichier | Explications |
+|-----------|---------|--------------|
+| Classes, couche métier | [class-diagram-metier.png](uml/class-diagram-metier.png) | [class-diagram.md](class-diagram.md) |
+| Classes, présentation et données | [class-diagram-presentation-donnees.png](uml/class-diagram-presentation-donnees.png) | [class-diagram.md](class-diagram.md) |
+| Séquence 1 : une génération (multithread) | [sequence-1-generation.png](uml/sequence-1-generation.png) | [sequence-diagram.md](sequence-diagram.md) |
+| Séquence 2 : démarrage avec un fichier | [sequence-2-start-with-file.png](uml/sequence-2-start-with-file.png) | [sequence-diagram.md](sequence-diagram.md) |
+| Séquence 3 : clic dans la fenêtre | [sequence-3-gui-click.png](uml/sequence-3-gui-click.png) | [sequence-diagram.md](sequence-diagram.md) |
+| Activité : version console | [activity-console.png](uml/activity-console.png) | [activity-diagram.md](activity-diagram.md) |
+| Activité : version GUI | [activity-gui.png](uml/activity-gui.png) | [activity-diagram.md](activity-diagram.md) |
+
+## Vérification UML / code (v8)
+
+Chaque diagramme a été comparé aux en-têtes de `include/` et aux fichiers `src/`. Corrections faites :
+
+| Diagramme | Problème trouvé | Correction |
+|-----------|-----------------|------------|
+| Activité console | Le choix du dossier de sortie était dans la couche présentation | Action `GameFactory::outputFolder` dans la couche métier |
+| Activité console | « Bords reliés ? » semblait posé dans tous les cas après la création du `Game` | Décision : seulement en mode 3 du menu (`chooseWrap` puis `setWrap`) |
+| Activité console | Pas de cas « entrée fermée » ni « dossier impossible à créer » ; « option inconnue » trop restrictif | Notes `InputClosed` (code 0) et `runtime_error` (code 1), garde « argument invalide » |
+| Activité GUI | N'existait pas | Nouveau diagramme `activity-gui.png` |
+| Séquence 1 | Le calcul multithread de `Game::step()` n'était pas montré ; l'appel `grid_.isAlive(r, c)` manquait | `threadCount`, fragment `alt`, création des `std::thread`, fragment `par`, `join()`, cadre `sd computeRows` |
+| Séquence 1 | Écriture des itérations résumée en un seul message | `BoardConverter::toData`, `IterationFiles::write` → `BoardFile::write` |
+| Séquence 3 | La note ne disait pas que `LimitReached` reste | Note complétée |
+| Classes métier | Dépendances manquantes | `Simulation` → `BoardConverter` (`toData`), `GameFactory` → `IterationFiles` (`folderFor`) |
+| Classes présentation | `GuiSettings::maxGenerations = 500` | `= 30` (nouvelle valeur par défaut) |
+
+Sans changement après vérification : diagramme d'architecture et séquence 2 (appels, retours et exception conformes au code).
+
 
 # 4) Implémentation
 
@@ -68,7 +99,7 @@ En console, `game.exe boards/glider.txt` charge le fichier dont le chemin est `a
 
 Un fichier commence par `rows cols`, puis contient une ligne par rangée et une valeur par cellule, séparées par des espaces. Les grilles normales utilisent `0` et `1`; les grilles avec obstacles utilisent aussi `2` et `3`. Pour un fichier nommé `boards/glider.txt`, la console crée `glider_out/` dans le répertoire courant et écrit `iteration_0.txt` (grille initiale), puis une `iteration_N.txt` après chaque génération calculée. Les fichiers de la précédente exécution dont le nom commence par `iteration_` sont retirés au démarrage.
 
-La version graphique ouvre un écran de réglages, puis affiche la grille. Le code traite le clic gauche, le clic droit pour les obstacles, les touches `1` à `5` pour placer des motifs, Espace pour pause/reprise, `R` pour remplir aléatoirement, `C` pour effacer et Haut/Bas pour modifier la vitesse. `mingw32-make gui` a été exécuté avec succès. Le clic, le clic droit, les touches 1 à 5, Espace, R, C et Haut/Bas ont été testés manuellement et fonctionnent.
+La version graphique ouvre un écran de réglages, puis affiche la grille. Le nombre maximal de générations vaut **30 par défaut** sur cet écran (modifiable de 10 à 5000) ; il ne faut pas le confondre avec la vitesse « Fast 30 ms ». Le code traite le clic gauche (sans effet sur un obstacle), le clic droit pour les obstacles, les touches `1` à `5` pour placer des motifs, Espace pour pause/reprise, `R` pour remplir aléatoirement, `C` pour effacer et Haut/Bas pour modifier la vitesse. `mingw32-make gui` a été exécuté avec succès. Le clic, le clic droit, les touches 1 à 5, Espace, R, C et Haut/Bas ont été testés manuellement et fonctionnent.
 
 Les 45 fonctions de test couvrent les règles, les voisins et bords, les motifs, les obstacles, l'import/export, `Simulation`, `GameFactory`, la ligne de commande et une grande grille parallèle. `runAndCompare` prend les grilles initiale et attendue, un nombre d'itérations et une règle, puis compare le résultat du vrai `Game`. La commande `mingw32-make test` a affiché `All tests passed.`
 
@@ -85,6 +116,30 @@ Error: Cannot open file: boards\missing_review.txt
 [CAPTURE: écran de réglages SFML puis grille avec les commandes affichées]
 
 [CAPTURE: exemple de dossier glider_out contenant iteration_0.txt et les générations suivantes]
+
+## Nombre maximal de générations : console et GUI
+
+| | Console | GUI |
+|---|---------|-----|
+| Où | `Menu::chooseMaxGenerations()` | `GuiSettings::maxGenerations` (`SettingsScreen.h`), ligne « Max generations » |
+| Valeur par défaut | aucune (question obligatoire) | **30** |
+| Bornes | 10 à 5000 (`askNumber`) | 10 à 5000 (`numberRow`, `std::clamp`), pas de ±10 et ±100 |
+| Transmission | `Simulation(game, maxGenerations, dossier)` dans `main.cpp` | `Simulation(game, settings.maxGenerations)` dans `main_gui.cpp` |
+
+`Simulation::updateState` passe à `LimitReached` quand `generation ≥ maxGenerations` (après les tests Extinct et Stable).
+Le nombre de générations n'a rien à voir avec la vitesse : `delayMs` vaut 300, 100 ou 30 ms (bouton « Fast 30 ms »).
+Vérifié en lançant `game_gui.exe` (SFML 3.0.2) sans rien changer : le titre affiche `Gen 30 … [LIMIT REACHED]`.
+
+## Conditions d'arrêt
+
+| État | Condition (`Simulation::updateState`) | Console | GUI |
+|------|----------------------------------------|---------|-----|
+| `Extinct` | plus aucune cellule vivante | fin du programme | titre `[EMPTY]`, la fenêtre reste ouverte |
+| `Stable` | grille identique à la génération précédente | fin du programme | titre `[STABLE]` |
+| `LimitReached` | `generation ≥ maxGenerations` | fin du programme | titre `[LIMIT REACHED]` |
+
+En GUI, `gridChanged()` remet `Stable` et `Extinct` à `Running` quand le joueur modifie la grille ; `LimitReached` reste définitif.
+Remarque : `Stable` ne détecte qu'une grille fixe ; un oscillateur (clignotant, crapaud…) continue jusqu'à la limite.
 
 # 6) Bilan
 

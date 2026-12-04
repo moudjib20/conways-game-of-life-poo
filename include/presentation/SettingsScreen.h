@@ -11,7 +11,7 @@
 struct GuiSettings {
     GameSettings game;          // mode, size, wrap, file
     int delayMs = 100;          // speed
-    int maxGenerations = 500;   // limit
+    int maxGenerations = 30;    // limit (number of generations, 10-5000), not the speed
 };
 
 // Presentation layer: settings screen shown in an SFML window before the game.

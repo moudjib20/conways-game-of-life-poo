@@ -41,7 +41,8 @@ in `donnees/` includes `metier/`.
 | donnees | `BoardFile`, `BoardData` | Reads / writes a board text file (numbers only, no `Grid`) |
 | donnees | `IterationFiles` | The output folder (`glider_out/`, `random_out/`, `patterns_out/`) and the `iteration_N.txt` files |
 
-The UML diagrams (class, sequence, activity) are in [docs/](docs/).
+The UML diagrams (class, sequence, and two activity diagrams: console and window) are in [docs/](docs/).
+The technical report (in French) is [docs/rapport-technique.md](docs/rapport-technique.md); it also lists the differences between the console and the window version.
 
 ## OOP concepts used
 
@@ -111,19 +112,20 @@ Every console run writes each iteration to files. With a board file (on the comm
 ### Start without arguments (console menu)
 
 In the console version, at start, choose 1 for a random board, 2 for the patterns or 3 to load a board from a file.
-Then answer `y` or `n` to "Wrap around the edges?".
-For modes 1 and 2 the program asks for the board size (5-50 rows, 5-80 columns); in mode 3 the size comes from the file.
-Then the program asks for the delay between generations (speed) and the maximum number of generations.
+For modes 1 and 2 the program asks for the board size (5-50 rows, 5-80 columns), then `y` or `n` to "Wrap around the edges?".
+In mode 3 the size comes from the file; the program asks for the path again while the file is wrong, then asks the wrap question.
+Then the program asks for the delay between generations (speed: 300, 100 or 30 ms) and the maximum number of generations (10-5000, no default value).
 The console shows the board with `1` (alive) and `0` (dead), the same values as the board files (`3` / `2` for obstacles).
 The console header and the window title show the current generation, the alive count and the maximum alive count (`Max alive`).
 The console program stops when the board is empty, stops changing, or reaches the generation limit.
-The window stops computing when the board stops changing (`[STABLE]` in the title) or at the limit; if the player changes the board, it starts again.
+The window stops computing when the board is empty (`[EMPTY]` in the title), stops changing (`[STABLE]`) or reaches the limit (`[LIMIT REACHED]`), but stays open; if the player changes an empty or stable board, it starts again (the limit stays).
 
 ### Settings screen (window version)
 
 `game_gui.exe` asks nothing in the terminal. It first opens a settings window (the rule is Conway B3/S23): start mode
 (Random / Patterns / File), board file path (click on the box and type), rows and columns (`-` / `+` buttons, 5-50 and 5-80,
-not used in File mode), wrap around (No / Yes), speed (300 / 100 / 30 ms) and maximum generations (10-5000).
+not used in File mode), wrap around (No / Yes), speed (300 / 100 / 30 ms) and maximum generations (**30 by default**, 10-5000,
+buttons -100 / -10 / +10 / +100). The maximum number of generations is not the speed: "Fast 30 ms" is the delay between two generations.
 Click **PLAY** or press Enter. If the file cannot be read, the error is shown in red on the same screen and the player can fix the path.
 Closing this window quits the program.
 
