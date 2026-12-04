@@ -19,7 +19,7 @@ Une flèche en pointillés entre le joueur et la fenêtre représente des évén
 1. `CommandLine::parse` lit les arguments. Une option inconnue ou un deuxième fichier lève `std::invalid_argument` :
    `main` affiche « Error: … » et renvoie le code 1.
 2. **Sans argument**, `Menu::chooseMode` demande le mode : 1 aléatoire, 2 motifs, 3 fichier.
-   - Modes 1 et 2 : `Menu::chooseSize` (5-50 lignes, 5-80 colonnes) puis `Menu::chooseWrap` (o/n).
+   - Modes 1 et 2 : `Menu::chooseSize` (5-50 lignes, 5-80 colonnes) puis `Menu::chooseWrap` (y/n).
    - Mode 3 : `Menu::chooseFilePath`. Si le fichier est faux, le menu affiche l'erreur et redemande le chemin.
      La question « bords reliés ? » n'est posée qu'une fois le fichier correct (`game.grid().setWrap(wrap)`).
 3. **Avec un fichier en argument**, `settings` reçoit le mode File, le chemin et `wrap = --torus`.
